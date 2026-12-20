@@ -3,6 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p .build/clang
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/clang"
+export GOCACHE="$PWD/.build/go" GOTOOLCHAIN=local
+go test Gamepad/mapping.go Gamepad/mapping_test.go
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet Gamepad/{main_windows,input_windows,mapping}.go
+test -x IdentityV.app/Contents/Resources/gamepad.exe
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -typecheck Sources/*.swift
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
   Sources/{Download,Frames,Local,LoginLink,Runner,Runtime}.swift Tests/Core.swift -o .build/core-tests

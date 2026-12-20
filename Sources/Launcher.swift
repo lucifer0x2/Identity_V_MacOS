@@ -101,6 +101,9 @@ struct LauncherView: View {
                     Button("Analyze log…") { analyze() }
                 }
             }.disabled(busy)
+            if useLoadingBay {
+                GamepadPanel(runtimeURL: runtimeURL, sync: sync)
+            }
             HStack {
                 if busy { ProgressView().controlSize(.small) }
                 Text(message).textSelection(.enabled).foregroundStyle(failed ? Color.red : Color.secondary)

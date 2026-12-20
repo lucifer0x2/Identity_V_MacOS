@@ -12,6 +12,8 @@ for cpu in 386 amd64; do
   GOOS=windows GOARCH="$cpu" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -H=windowsgui" \
     -o "$app/Contents/Resources/check-$cpu.exe" Probes/main.go
 done
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -H=windowsgui" \
+  -o "$app/Contents/Resources/gamepad.exe" Gamepad/{main_windows,input_windows,mapping}.go
 swiftc -O -swift-version 5 -target arm64-apple-macosx26.0 -parse-as-library \
   Sources/*.swift -o "$app/Contents/MacOS/IdentityV"
 /usr/bin/codesign --force --sign - "$app"

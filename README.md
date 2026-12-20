@@ -33,6 +33,24 @@ The second command uses the original game 40 shortcut. Loading Bay 1.5.26.11 ope
 
 The profile requests FineWine's bundled KosmicKrisp Vulkan driver. The first desktop run with MoltenVK stalled at the logo with a vkCreateBuffer exception. DXMT remains selected for D3D11. A successful launcher process exit can occur before any window opens.
 
+### Gamepad mapping (experimental)
+
+Select **Loading Bay** in IdentityV.app. Choose **Play Identity V** and use **Enable** in the Gamepad section. The control also works with an already running working copy. Keep the launcher open. Finish login yourself, focus the IdentityV game window and center the sticks with all buttons released. Try the controls in Single Training first.
+
+| Controller | Default PC input |
+| --- | --- |
+| Left stick | WASD, eight directions |
+| Right stick | Relative mouse movement |
+| A / B / X / Y | Space / Left Control / Q / E |
+| LB / RB | Left Shift / F |
+| LT / RT | Right click / Left click |
+| D-pad up / down / left / right | 1 / 2 / 3 / 4 |
+| Menu | Pause or resume while the game has focus |
+
+**Bindings…** lets you change the twelve button assignments, camera speed and stick dead zone. These settings persist locally. Mapping starts off each time the app opens. Use **Stop** to end it. Pause before typing in game chat or using in-game menus, which share the gameplay window. Center the controls again after a focus change, reconnection or settings change.
+
+The launcher runs a separate Windows helper in the Loading Bay prefix. It reads one XInput controller and translates individual actions to keyboard and mouse events only for the foreground working copy. It does not modify the game or provide macros. Native analog movement and game-driven vibration are unavailable through this mapping. NetEase support for this setup is unconfirmed.
+
 ### Manual Identity V download
 
 Skip this section on this Mac. The download and move have already finished. Preserve the existing files.

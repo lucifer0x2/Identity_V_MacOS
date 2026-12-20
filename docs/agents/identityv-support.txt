@@ -1,0 +1,13 @@
+Subject: Identity V global PC client reports an old version after completing the update
+
+Hello Identity V Support,
+
+The international standalone PC client completed its resource update on December 20, 2026. After restarting, I see "The current client version is too old" when connecting. The updater offers no further files.
+
+The client reports App Version 2.0.1863932, Cur Version 2.0.2614959 and Display Version 2.141.128695.2614959. The installed dwrg.exe, dwrg_version and neox_engine.dll match the checksums in the global Windows NeoX2 update manifest.
+
+I am running on an Apple M3 Pro with macOS 26.7.3 using ARM64 Wine and FEX. The current LoadingBay installer rejects the Windows ARM64 environment.
+
+Can the standalone global PC client still sign in? Is there an official installer that supports Windows on ARM, and can it reuse the downloaded game resources?
+
+Thank you.

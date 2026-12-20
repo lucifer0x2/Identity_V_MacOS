@@ -1,0 +1,131 @@
+import Foundation
+
+struct Runtime {
+    let root: URL
+    let loader: URL
+    let server: URL
+    let dxmt: URL
+    let defaults: [String: String]
+
+    static func locate(in selected: URL) -> URL {
+        selected.pathExtension == "app" ? selected.appendingPathComponent("Contents/Resources/Runtime") : selected
+    }
+
+    init(_ location: URL) throws {
+        let folder = Self.locate(in: location).resolvingSymlinksInPath()
+        let fm = FileManager.default
+        let manifest = folder.appendingPathComponent("runtime.json")
+        guard fm.fileExists(atPath: manifest.path) else {
+            throw Problem("Choose standalone FineWine.app or its Runtime directory with runtime.json.")
+        }
+        let data = try Data(contentsOf: manifest)
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw Problem("Invalid runtime manifest.")
+        }
+        root = folder
+        let bin = folder.appendingPathComponent("bin")
+        func executable(_ key: String, _ names: [String]) throws -> URL {
+            var options = names.map { bin.appendingPathComponent($0) }
+            if let path = json[key] as? String {
+                options.insert(folder.appendingPathComponent(path), at: 0)
+            }
+            guard let path = options.first(where: { fm.isExecutableFile(atPath: $0.path) })?
+                .resolvingSymlinksInPath(), path.path.hasPrefix(folder.path + "/") else {
+                throw Problem("Missing native Wine \(key) in this runtime.")
+            }
+            try Self.checkArm64(path)
+            return path
+        }
+        loader = try executable("loader", ["wine", "wine64"])
+        server = try executable("server", ["wineserver", "wineserver-arm64", "wineserver64"])
+        for name in ["wine-preloader", "wine64-preloader", "wine", "wine64"] {
+            let helper = bin.appendingPathComponent(name)
+            if fm.isExecutableFile(atPath: helper.path) { try Self.checkArm64(helper) }
+        }
+        defaults = (json["environment"] ?? json["env"]) as? [String: String] ?? [:]
+        guard (json["architecture"] as? String ?? "arm64") == "arm64",
+              let graphics = json["graphics"] as? [String: [String: Any]],
+              let path = graphics["dxmt"]?["dllPath"] as? String,
+              !path.isEmpty, !path.hasPrefix("/"), !path.contains(":"),
+              !path.split(separator: "/").contains("..") else {
+            throw Problem("Expected an ARM64 FineWine manifest with a relative DXMT path.")
+        }
+        dxmt = folder.appendingPathComponent(path).resolvingSymlinksInPath()
+        func requireModule(_ file: URL) throws {
+            let resolved = file.resolvingSymlinksInPath()
+            guard resolved.path.hasPrefix(folder.path + "/"),
+                  let info = try? resolved.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  info.isRegularFile == true, (info.fileSize ?? 0) > 0 else {
+                throw Problem("Required runtime module missing or outside runtime: \(file.lastPathComponent)")
+            }
+        }
+        for module in ["xtajit.dll", "xtajit64.dll"] {
+            try requireModule(folder.appendingPathComponent("lib/wine/aarch64-windows/" + module))
+        }
+        for arch in ["i386-windows", "aarch64-windows"] {
+            for module in ["dxgi.dll", "d3d11.dll"] {
+                try requireModule(dxmt.appendingPathComponent(arch + "/" + module))
+            }
+        }
+    }
+
+    func verifySignatures() throws {
+        let enclosing = root.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        var binaries = [loader, server]
+        if enclosing.pathExtension == "app" && Self.locate(in: enclosing).path == root.path {
+            binaries.insert(enclosing, at: 0)
+        }
+        for binary in binaries {
+            let verify = Process()
+            verify.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+            verify.arguments = ["--verify", "--strict", binary.path]
+            let errors = Pipe()
+            verify.standardError = errors
+            try verify.run()
+            let details = errors.fileHandleForReading.readDataToEndOfFile()
+            verify.waitUntilExit()
+            guard verify.terminationStatus == 0 else {
+                let reason = String(decoding: details.prefix(512), as: UTF8.self)
+                throw Problem("Signature check failed for \(binary.lastPathComponent). Wine was not started. \(reason)")
+            }
+        }
+    }
+
+    static func checkArm64(_ path: URL) throws {
+        let f = try FileHandle(forReadingFrom: path)
+        defer { try? f.close() }
+        let data = try f.read(upToCount: 16) ?? Data()
+        // Reject Intel slices and script shims before starting any runtime process.
+        guard data.count == 16, data.starts(with: [0xcf,0xfa,0xed,0xfe,12,0,0,1]),
+              Array(data[12...15]) == [2,0,0,0] else {
+            throw Problem("\(path.lastPathComponent) must be an ARM64-only macOS executable.")
+        }
+    }
+
+    func environment(_ local: Local, hud: Bool, sync: Bool) -> [String: String] {
+        var env = ProcessInfo.processInfo.environment.filter {
+            ["LANG", "LC_ALL", "HOME", "USER", "LOGNAME", "TMPDIR", "SHELL"].contains($0.key)
+        }
+        for (key, value) in defaults where key.hasPrefix("FEX_") || key.hasPrefix("DXMT_") {
+            env[key] = value.replacingOccurrences(of: "$" + "{root}", with: root.path)
+                .replacingOccurrences(of: "$" + "{prefix}", with: local.prefix.path)
+        }
+        env["PATH"] = root.appendingPathComponent("bin").path + ":/usr/bin:/bin:/usr/sbin:/sbin"
+        env["WINEPREFIX"] = local.prefix.path
+        env["WINELOADER"] = loader.path
+        env["WINESERVER"] = server.path
+        env["WINEDLLPATH"] = dxmt.path
+        if local.loadingBay { env["FINEWINE_VULKAN_DRIVER"] = "kosmickrisp" }
+        env["WINEDLLOVERRIDES"] = "winemenubuilder.exe=d"
+        env["FINEWINE_NO_REDIST_STANDIN"] = "1"
+        env["WINEDEBUG"] = "fixme-all"
+        env["WINEMSYNC"] = sync ? "1" : "0"
+        env["DYLD_FALLBACK_LIBRARY_PATH"] = root.appendingPathComponent("lib").path + ":/usr/lib"
+        if hud {
+            env["FINEWINE_METAL_HUD"] = "1"
+            env["MTL_HUD_ENABLED"] = "1"
+            env["MTL_HUD_LOG_ENABLED"] = "1"
+        }
+        return env
+    }
+}

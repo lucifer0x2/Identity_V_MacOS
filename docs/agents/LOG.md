@@ -217,3 +217,9 @@ Ran `./build.sh` and `./test.sh` in a clean staging directory. Swift checks, sev
 ### Save the first local revision — 2026-12-20
 
 Updated PLAN.md and the launch notes. `git init -b main` created the local repository. Reviewed 32 staged text files and checked ignore rules with `git check-ignore -v`. The app, installers, build products, runtime, game data and private evidence remain local. `wc -l -c AGENTS.md` reported 48 lines and 4,394 bytes. Launcher.swift (204 lines) and Tests/Core.swift (215 lines) are unchanged and below the 250-line review threshold. Stop after committing the verified sources and documentation locally.
+
+### Publish the initial source revision — 2026-12-20
+
+The user requested publication to [Identity_V_MacOS](https://github.com/lucifer0x2/Identity_V_MacOS). The public repository had no branch history. GitHub CLI authentication returned HTTP 401. The configured Git transport was SSH and `git push --dry-run origin main:main` succeeded.
+
+`git push --set-upstream origin main:main` published b9943a4. `git ls-remote --symref origin HEAD refs/heads/main` confirmed both references matched the local commit. Keep the source repository separate from the local app and game data. No release assets were uploaded.

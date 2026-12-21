@@ -5,9 +5,19 @@ test "$(uname -m)" = arm64 || { echo 'Build on Apple Silicon.' >&2; exit 1; }
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/clang"
 export GOCACHE="$PWD/.build/go"
 export GOTOOLCHAIN=local
-app="$PWD/IdentityV.app"
+mkdir -p "$PWD/.build"
+stage="$(mktemp -d "$PWD/.build/package.XXXXXXXX")"
+app="$stage/IdentityV.app"
+fork="$PWD/.identityv/FineWine.app"
+source="$fork/Contents/Resources"
+test "$(plutil -extract CFBundleIdentifier raw "$fork/Contents/Info.plist")" = io.github.lucifer0x2.FineWine
+test "$(plutil -extract FineWineChannel raw "$fork/Contents/Info.plist")" = local
+codesign --verify --strict "$fork"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$CLANG_MODULE_CACHE_PATH"
 cp Resources/Info.plist "$app/Contents/Info.plist"
+# Package the verified runtime and license notices only. The profile stays private.
+cp -cpR "$source/Runtime" "$source/Licenses" "$app/Contents/Resources/"
+chmod -R a+rX "$app/Contents/Resources"
 # Reuse the game's macOS icon from the installed client. Keep the artwork
 # local and allow a clean checkout to build before the game is installed.
 icon=".identityv/loadingbay/prefix/.finewine-apps/program/dwrg.app/Contents/Resources/AppIcon.icns"
@@ -26,5 +36,11 @@ swiftc -O -swift-version 5 -target arm64-apple-macosx26.0 -parse-as-library \
   Sources/*.swift -o "$app/Contents/MacOS/IdentityV"
 /usr/bin/codesign --force --sign - "$app"
 touch "$app"
-/usr/bin/codesign --verify --strict "$app"
+/usr/bin/codesign --verify --strict --deep "$app"
+"$app/Contents/MacOS/IdentityV" --doctor
 /usr/bin/file "$app/Contents/MacOS/IdentityV" "$app"/Contents/Resources/*.exe
+if [[ -e IdentityV.app ]]; then mv IdentityV.app "$stage/IdentityV.previous"; fi
+if ! mv "$app" IdentityV.app; then
+    if [[ -d "$stage/IdentityV.previous" ]]; then mv "$stage/IdentityV.previous" IdentityV.app; fi
+    exit 1
+fi

@@ -66,14 +66,15 @@ struct Runtime {
         nativeGraphics = nativeSSAO && graphics["dxmt"]?["nativeGraphics"] as? String == "v1"
         nativeDetail = nativeGraphics && graphics["dxmt"]?["nativeDetail"] as? String == "v1"
         let selected = Self.locate(in: location).standardizedFileURL
-        installedFork = selected.path.hasSuffix("/.identityv/FineWine.app/Contents/Resources/Runtime")
+        let embedded = selected.path == Local.current.gameRuntime?.path && Local.current.application != nil
+        installedFork = embedded || selected.path.hasSuffix("/.identityv/FineWine.app/Contents/Resources/Runtime")
         if installedFork {
             let info = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Info.plist")
             guard selected.path == root.path, nativeComparison, !nativeSSAO, defaults["DXMT_IDV_DEPTH"] == nil,
                   json["id"] as? String == Self.forkID, json["sourceLockSHA256"] as? String == Self.forkLock,
                   let metadata = try PropertyListSerialization.propertyList(from: Data(contentsOf: info),
                                                                           format: nil) as? [String: Any],
-                  metadata["CFBundleIdentifier"] as? String == "io.github.lucifer0x2.FineWine",
+                  metadata[embedded ? "FineWineBundleIdentifier" : "CFBundleIdentifier"] as? String == "io.github.lucifer0x2.FineWine",
                   metadata["FineWineChannel"] as? String == "local" else {
                 throw Problem("The installed game requires the local Identity V FineWine fork with SUPER.")
             }

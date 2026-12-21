@@ -3,7 +3,7 @@ import Foundation
 enum Command {
     static func run(_ args: [String]) -> Never {
         let loadingBay = ["--check-loadingbay", "--loadingbay", "--client", "--render", "--status"].contains(args.first ?? "")
-        let local = Local(root: Local.current.root, loadingBay: loadingBay)
+        let local = Local.active(loadingBay: loadingBay || (args.first == "--check" && Local.current.application != nil))
         do {
             switch args.first {
             case "--render", "--status":
@@ -11,8 +11,13 @@ enum Command {
             case "--doctor":
                 try Runtime.checkArm64(Bundle.main.executableURL!)
                 print("ARM64 launcher")
-                try local.verifyInstaller()
-                print("Original PE32 installer SHA-256 matched")
+                if local.application != nil {
+                    print("Bundled runtime: " + local.runtime.path)
+                    print("Game data: " + local.state.path)
+                } else {
+                    try local.verifyInstaller()
+                    print("Original PE32 installer SHA-256 matched")
+                }
                 if FileManager.default.fileExists(atPath: local.standaloneInstaller.path) {
                     try local.verifyInstaller(standalone: true)
                     print("Standalone PE32 installer SHA-256 matched WinGet 2.0.0.1")
@@ -24,7 +29,10 @@ enum Command {
                     print("Windows \(name) probe present")
                 }
                 let runtime = try Runtime(selected(local, args))
-                if runtime.installedFork { print("FineWine local fork · " + Runtime.forkID) }
+                if runtime.installedFork {
+                    try runtime.verifySignatures()
+                    print("FineWine local fork · " + Runtime.forkID)
+                }
                 print("Runtime layout passed. Use --check for execution.")
             case "--check", "--install-standalone", "--play", "--check-loadingbay", "--loadingbay", "--client":
                 guard args.count <= 2 else { throw Problem("Expected at most one runtime path.") }
@@ -106,6 +114,7 @@ enum Command {
     }
 
     private static func selected(_ local: Local, _ args: [String]) -> URL {
+        if local.application != nil && args.first != "--doctor" { return local.runtime }
         if args.count == 2 { return URL(fileURLWithPath: args[1]) }
         return local.selectedRuntime(UserDefaults.standard.string(forKey: "runtimePath"))
     }

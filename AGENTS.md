@@ -36,9 +36,9 @@ Write project files, handoffs and technical notes in English.
 - [Native SDR trial](docs/native-render.md) uses a separate DXMT build derived from [Task 003](tasks/003-locked-finewine-handoff.md). Open Native Identity V.command for the trial. Both architectures, D3D11, live mode changes and relaunch to login passed. Import upstream changes only on explicit request.
 - [Task 002](tasks/002-loadingbay-handoff.md) reached training on the APFS working copy. The user reports working gameplay. Keep both the clone and the original 444 verified files.
 - The user approved A + C without Rosetta. Use native ARM64 Wine and FEX only. Preserve the supplied installer.
-- Build with `./build.sh` and verify with `./test.sh`. Keep IdentityV.app beside .identityv. The local fork in .identityv/FineWine.app includes [SUPER](docs/native-super.md) and serves every main launch. The nightly and former Runtime-SUPER are archived in .identityv/rollback-20261221.
-- Use Finder or logged-in Terminal for real runs. The fork passed four desktop probes. Verify the current bundle in gameplay. Keep the original Task 003 build and private assets local.
-- The verified 1.5.26.11 payload under .identityv/loadingbay uses KosmicKrisp. LoadingBayService reached RUNNING in Wine. See the log for setup and warnings.
+- Build with `./build.sh` using the local fork in .identityv/FineWine.app and verify with `./test.sh`. The installed IdentityV.app embeds [SUPER](docs/native-super.md) in Contents/Resources/Runtime. The nightly remains archived.
+- Play from /Applications/IdentityV.app. The active profile lives under ~/Library/Application Support/com.netease.idv.finewine/loadingbay. The original .identityv/loadingbay is a private backup. Keep it untouched.
+- The installed bundle passed four Finder probes. The real client still needs verification after migration. The copied 1.5.26.11 payload uses KosmicKrisp.
 - Play Identity V and `./Run\ Identity\ V.command --client` use the same client. Graphics defaults to SUPER 100% full frame. Tools → Open Loading Bay or --loadingbay opens the launcher, which still stalls at AriaDownloader. Keep launcher status intact.
 - The outdated standalone client is retired. Keep its inactive prefix and desktop link under .identityv/retired-standalone-20261221 and preserve both installers. See docs/agents/LOG.md.
 

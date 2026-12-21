@@ -20,17 +20,17 @@ The main game saves these settings in its Loading Bay working copy’s C: drive.
 
 ## Data and compatibility
 
-The main app uses the existing `.identityv/loadingbay/prefix` and the local fork at `.identityv/FineWine.app`. The game, controller, launcher, maintenance tools and generated Wine program links share the embedded runtime. The installed bundle takes priority over any earlier runtime preference. The separate diagnostic trials retain their own settings and explicit runtime paths.
+The main app uses `~/Library/Application Support/com.netease.idv.finewine/loadingbay/prefix` and its own `Contents/Resources/Runtime`. Game, controller, Loading Bay and generated Wine program links share the embedded runtime. Diagnostic trials retain their isolated prefixes. The workspace `.identityv/loadingbay` is a backup. The installed app has no runtime or data dependency on that folder.
 
-The installed fork has bundle ID `io.github.lucifer0x2.FineWine`, channel `local` and a Task 003 GUI built as `1469f5b-local`. The runtime ID is `finewine-12.0-rc1-idv-9548c1c9b04b-super-v2`. Its only differences from the locked Task 003 runtime are the SUPER manifest and ARM64X D3D11 DLL. The launcher checks the installed bundle ID, channel, source lock field, runtime ID and graphics mode. Wine startup also checks the app, loader and server signatures.
+The build input `.identityv/FineWine.app` has bundle ID `io.github.lucifer0x2.FineWine`, channel `local` and a Task 003 GUI built as `1469f5b-local`. The runtime ID is `finewine-12.0-rc1-idv-9548c1c9b04b-super-v2`. Its only differences from the locked Task 003 runtime are the SUPER manifest and ARM64X D3D11 DLL. The launcher checks the embedded fork identifier, channel, source lock field, runtime ID and graphics mode. Wine startup also checks the app, loader and server signatures.
 
-To reproduce the bundle, stage a private copy of the verified Task 003 app. In its `Contents/Resources/Runtime`, copy `runtime.json` and `lib/dxmt/aarch64-windows/d3d11.dll` from the verified phase 2 runtime. Compare the entire resulting runtime with the phase 2 tree, ad hoc sign the staged app again and run the fork's locked verification. Switch the bundle only with the game, helpers and FineWine closed. Check the generated program links under the prefix point inside the installed bundle.
+To reproduce the build input, stage a private copy of the verified Task 003 app. In its `Contents/Resources/Runtime`, copy `runtime.json` and `lib/dxmt/aarch64-windows/d3d11.dll` from the verified phase 2 runtime. Compare the entire resulting runtime with the phase 2 tree, ad hoc sign the staged app again and run the fork's locked verification. Use `./build.sh` to package the runtime and licenses in IdentityV.app. See [first launch](../README.md#first-launch-on-another-mac).
 
 The old nightly, separate Runtime-SUPER and three replaced link targets are retained under `.identityv/rollback-20261221`. Returning to the previous layout also requires the launcher from before the fork switch. Keep the archive private. Verify the installed build with the following commands and **Tools → Run checks**.
 
 ```sh
-codesign --verify --deep --strict .identityv/FineWine.app
-IdentityV.app/Contents/MacOS/IdentityV --doctor
+codesign --verify --deep --strict /Applications/IdentityV.app
+/Applications/IdentityV.app/Contents/MacOS/IdentityV --doctor
 ./SUPER\ Identity\ V.command --status
 ```
 

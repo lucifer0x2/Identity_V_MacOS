@@ -14,7 +14,7 @@ The standalone x64 game completed its official update but displayed a client ver
 
 Open **IdentityV.app** in Finder and click **Play Identity V**. The installed game uses one working copy, Wine prefix and log folder for all three **Graphics** modes. The first launch uses **SUPER** at 100% on the full frame. The app remembers OFF, ON or SUPER, strength and split view. Keep the launcher open to change modes from the IDV menu. Anime4K and NNAO remain in the optional trials.
 
-Keep the app beside `.identityv`. Its `.identityv/FineWine.app` contains the local ARM64 fork and [SUPER runtime](docs/native-super.md#data-and-compatibility). The launcher displays **FineWine fork · ARM64 + FEX** when it recognizes this build. Run `IdentityV.app/Contents/MacOS/IdentityV --doctor` to see the runtime ID. The build copies the original game icon from the installed dwrg.app when available. The runtime, icon and game data stay local.
+The installed `/Applications/IdentityV.app` includes the [SUPER runtime](docs/native-super.md#data-and-compatibility), original game icon, probes and gamepad helper. The active game, Wine prefix, controls and logs live under `~/Library/Application Support/com.netease.idv.finewine/loadingbay`. Keep the original workspace `.identityv/loadingbay` as a private backup. The installed app runs without the workspace or FineWine GUI.
 
 Double-clicking **SUPER Identity V.command** or **Run Identity V.command** opens the same installed app. For direct play from Terminal, run
 
@@ -95,7 +95,7 @@ Quit Loading Bay entirely and double-click **Download Identity V.command** in th
 ./Download\ Identity\ V.command --publish
 ```
 
-The default command checks the pinned public Loading Bay manifest, downloads to `.identityv/loadingbay/stage-40-1278` and verifies each file's size and MD5. Progress includes partial files. Press Ctrl+C to pause and rerun to resume. A changed manifest stops the transfer for review.
+The default command checks the pinned public Loading Bay manifest, downloads to `~/Library/Application Support/com.netease.idv.finewine/loadingbay/stage-40-1278` and verifies each file's size and MD5. Progress includes partial files. Press Ctrl+C to pause and rerun to resume. A changed manifest stops the transfer for review.
 
 At the prompt, type **y** to move the verified tree into the empty `C:\Loading Bay Games\Identity V` folder prepared by Loading Bay. Press Enter to leave it staged. The second command skips the prompt and always keeps the files staged. The third command only verifies and moves an already completed download. The script refuses to replace existing game files. Loading Bay did not detect the published files on this Mac. These commands do not create the separate working copy used by **Play Identity V**.
 
@@ -105,9 +105,9 @@ Open the rebuilt IdentityV.app once in Finder before signing in. Its Info.plist 
 
 The wrapper accepts only the mygame login route, requires confirmation and passes the link directly to the pinned launcher in the private prefix. It does not print the link or store it in preferences. The link may be visible in process arguments and Loading Bay's own logs. Never share those logs or paste a sign-in link into a terminal or chat. A successful handoff still requires confirmation in the Windows client.
 
-### Reproduce the experimental deployment on an empty profile
+### Historical developer deployment
 
-Skip this section on this Mac. This local experiment uses the pinned installer only. It has no vendor support guarantee. Windows Authenticode trust has not been established. The original Inno setup program did not run to completion. Its uninstaller and Windows URL scheme registration are absent. The helper registers LoadingBayService only with the new Wine prefix's service manager. It runs when that prefix starts.
+These commands document the earlier developer layout. They require the pre-migration launcher and a disposable checkout. Do not run them on the workspace backup.
 
 ```sh
 ./Run\ Identity\ V.command --check-loadingbay
@@ -121,9 +121,9 @@ swiftc -swift-version 5 -target arm64-apple-macosx26.0 Sources/Local.swift Sourc
 
 Run each step only after the previous one succeeds. The ARM64 Python 3.10+ reader checks the original SHA-256, Inno 6.4.3 block CRCs, path safety, every restored SHA-256 and four AMD64 headers before publishing the application folder. The one-time configuration uses Wine's reg.exe in the new prefix for the actual installation path, versioned folder, channel and game destination. Avoid repeating it on an updated profile. Keep all logs under the private profile. They can contain account information.
 
-## Standalone installation
+## Historical standalone installation
 
-The outdated standalone game and saved selection were removed. The old Wine prefix and desktop shortcut are archived separately. The verified installer remains available. The archive contains no playable game. The instructions below describe a fresh installation.
+The standalone launcher was retired. The following notes apply to its archived build only. Keep its installer and prefix private.
 
 The [NetEase international x86 installer](https://h55na.gdl.easebar.com/identityv_setup_neox2_oversea_release_240912.exe) is listed in [WinGet 2.0.0.1](https://github.com/microsoft/winget-pkgs/blob/master/manifests/n/NetEase/IdentityV/2.0.0.1/NetEase.IdentityV.installer.yaml). Keep it at `.identityv/installers/identityv_setup_neox2_oversea_release_240912.exe`. The launcher checks the PE type and pinned SHA-256. Windows Authenticode trust remains unverified. This September 2024 package needs the official updater. [NetEase requires an engine update](https://www.identityvgame.com/en/news/announcement/20260205/35288_1285646.html).
 
@@ -136,19 +136,17 @@ From the project root in a logged-in Terminal, run one operation at a time.
 
 The installer is interactive. Choose a new folder under C: and review any agreements yourself. After setup, select the official installed launcher in IdentityV.app. On systems without the Loading Bay working copy, double-clicking `Run Identity V.command` opens the app if no launcher is saved or starts the saved launcher after verification. Stop if the game rejects the environment. Keep logs private.
 
-## First launch
+## First launch on another Mac
 
-1. Keep `IdentityV.app` and `Identity_V_setup.exe` together in this writable project directory. Open the app in Finder.
-2. The installed `.identityv/FineWine.app` takes precedence over saved runtime paths. Use the local Identity V fork with SUPER in this slot. Before installing the bundle, **Choose…** can select a trusted runtime for setup. The launcher has no runtime download or update service. The game updater is independent.
-3. **Run checks** starts Wine with the dedicated prefix. It runs four tests, checking guest execution and hardware Direct3D 11 device creation separately for x86 and x64. A successful device test does not identify the active renderer or prove that the game works. Review **Logs** if the checks fail. No checks alter system security settings.
-4. **Install game** offers the standalone package when present and the original LoadingBay package for diagnostics. Both paths verify the selected installer and run all four guest checks. LoadingBay requests an [Inno Setup log](https://jrsoftware.org/inno-setup/documentation/topic_setupcmdline.htm) in the prefix's Windows TEMP directory. Wine can access your Mac files.
-5. Use **Choose .exe…** to select the installed official launcher under `.identityv/prefix/drive_c`. **Play** repeats the four checks and starts the selected launcher in its own directory. Follow the normal update and account login flow. When the default Z: mapping exists, the wrapper requests DXMT logs in a separate `.identityv/logs/*.dxmt` folder for each launch. Check for the game's own executable name. An empty folder or a launcher log cannot confirm the game's renderer.
+1. Copy `IdentityV.app` to Applications on a compatible Apple Silicon Mac running macOS 26 or newer. This local ad hoc build has no notarization. Keep macOS security protections enabled.
+2. Open the app and select **Choose game folder…**. Select your own trusted Windows client folder with the supported `dwrg.exe` directly inside it. The app checks the pinned executable, prepares a private Wine prefix, runs the four compatibility checks and copies the folder to `loadingbay/prefix/drive_c/IDV-Check` inside the per-user directory. Existing installations are preserved. The import requires a complete game folder with no symlinks. It does not install Loading Bay or download a client.
+3. Choose **Play Identity V**. Use **Tools → Run checks** for diagnostics and **Tools → Show logs** to find private logs. Successful checks confirm execution and D3D11 device creation. Complete login yourself and verify gameplay on that machine.
 
-Before starting Wine, the launcher requires successful macOS code signature checks on the enclosing app, loader and server. If verification fails, stop and keep the diagnostic message. Do not disable system protections or re-sign the downloaded files. The launcher uses the local `runtime.json` manifest to set WINEDLLPATH for DXMT and disables Wine's menu builder. Quit all game and Wine processes in this prefix before changing runtimes or MSync.
+Avoid sharing the original prefix, saved credentials, game logs or personal game data. Wine can access Mac files. The launcher verifies local signatures for the app, loader and server before launching Wine.
 
 ## Build and checks
 
-Requirements are macOS 26 on Apple Silicon, Swift command line tools and a native Go toolchain with windows/386 and windows/amd64 targets. The build needs no third-party packages.
+Use macOS 26 on Apple Silicon, Swift command line tools and a native Go toolchain with windows/386 and windows/amd64 targets. The build requires the verified local SUPER fork at `.identityv/FineWine.app`. It stages a new bundle, copies Runtime and license notices, signs it locally and runs `--doctor` before publishing the workspace build. Copy the verified bundle to Applications to update the installed version.
 
 ```sh
 ./build.sh
@@ -156,7 +154,7 @@ Requirements are macOS 26 on Apple Silicon, Swift command line tools and a nativ
 IdentityV.app/Contents/MacOS/IdentityV --doctor
 ```
 
-The test suite uses temporary files and an ARM64 test double for Wine. The doctor command only reads files. It returns an error until a valid runtime is present. The app is locally ad-hoc signed. Optional terminal operations are `--check [runtime-path]` and `--analyze <log-file>`. Only run checks on a runtime you trust.
+The test suite uses temporary data and a native test double. The read-only `--doctor` reports the embedded runtime and per-user data paths. `--check` runs the guest probes and `--analyze <log-file>` reads a timing log. The main app always launches the embedded runtime. Diagnostic trial launchers retain separate prefixes and explicit runtime paths.
 
 ## Performance
 

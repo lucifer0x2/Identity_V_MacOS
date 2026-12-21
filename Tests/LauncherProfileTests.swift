@@ -2,17 +2,19 @@ import Foundation
 
 extension CoreTests {
     static func checkLauncherProfile(_ launcher: Local, _ fixture: Runtime) throws {
+        try checkPortableLayout(launcher.root)
         let root = launcher.root.appendingPathComponent("unified")
         let standalone = Local(root: root)
         let bay = Local(root: root, loadingBay: true)
-        try require(Local.installedGame(at: root) == nil, "no implicit game installation")
+        try require(!bay.hasClient, "no implicit game installation")
         try bay.prepare()
         try fm.createDirectory(at: bay.clientPath.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data([1]).write(to: bay.clientPath)
         let mapping = bay.prefix.appendingPathComponent("dosdevices/c:")
         try fm.createDirectory(at: mapping.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fm.createSymbolicLink(at: mapping, withDestinationURL: bay.drive)
-        guard let game = Local.installedGame(at: root) else { throw Problem("Missing installed client") }
+        let game = Local(root: root, loadingBay: true)
+        try require(game.hasClient, "find installed client")
         try require(game.prefix.path == bay.prefix.path && game.logs.path == bay.logs.path, "one play profile")
         try require(game.resources.path == standalone.resources.path, "one set of launcher helpers")
         try reject("discovery cannot authorize a modified client") { _ = try game.client() }
@@ -61,5 +63,35 @@ extension CoreTests {
         try fm.createSymbolicLink(at: mapping, withDestinationURL: launcher.drive)
         try reject("cross-profile drive") { _ = try panel.settings() }
         print("Unified game discovery, runtime selection and saved graphics controls passed.")
+    }
+
+    static func checkPortableLayout(_ root: URL) throws {
+        let support = root.appendingPathComponent("Library/Application Support/" + Local.supportName)
+        let first = root.appendingPathComponent("First Folder/IdentityV.app")
+        let moved = root.appendingPathComponent("Applications/Renamed Game.app")
+        let game = Local(root: support, loadingBay: true, application: first)
+        let relocated = Local(root: support, loadingBay: true, application: moved)
+        try require(game.state.path == support.path, "no workspace state in production")
+        try require(game.selectedRuntime("/stale").path == Runtime.locate(in: first).path, "embedded runtime wins")
+        try require(relocated.runtime.path == Runtime.locate(in: moved).path, "follow moved application")
+        try require(game.prefix.path == relocated.prefix.path, "one profile across app moves")
+        try require(game.resources.path != relocated.resources.path, "helpers follow application")
+        try game.prepare()
+        try require(!fm.fileExists(atPath: first.path), "setup cannot write to app")
+        try fm.createDirectory(at: game.drive, withIntermediateDirectories: true)
+        let mapping = game.prefix.appendingPathComponent("dosdevices/c:")
+        try fm.createDirectory(at: mapping.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: mapping, withDestinationURL: game.drive)
+        let source = root.appendingPathComponent("Game Backup")
+        try fm.createDirectory(at: source, withIntermediateDirectories: true)
+        let original = source.appendingPathComponent("dwrg.exe")
+        try Data([42]).write(to: original)
+        try reject("malformed import") { try game.importGame(from: source) }
+        try require(try Data(contentsOf: original) == Data([42]) && !game.hasClient, "preserve import source")
+        try fm.createDirectory(at: game.clientPath.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([11]).write(to: game.clientPath)
+        try reject("overwrite installed copy") { try game.importGame(from: source) }
+        try require(try Data(contentsOf: relocated.clientPath) == Data([11]), "preserve existing game")
+        print("Embedded runtime relocation, private profile and import protections passed.")
     }
 }

@@ -14,15 +14,15 @@ struct IdentityLauncher: App {
     }
 
     var body: some Scene {
-        Window("Identity V", id: "main") { LauncherView() }
+        Window("Identity V", id: "main") { GameSetup() }
             .windowResizability(.contentSize)
     }
 }
 
 struct LauncherView: View {
-    private static let installed = Local.installedGame(at: Local.current.root)
+    private static var installed: Local? { Local.active(loadingBay: true).hasClient ? .active(loadingBay: true) : nil }
     @AppStorage("useLoadingBay") private var bay = false
-    private var local: Local { Self.installed ?? Local(root: Local.current.root, loadingBay: bay) }
+    private var local: Local { Self.installed ?? Local.active(loadingBay: bay) }
     @AppStorage("runtimePath") private var runtimePath = ""
     @AppStorage("sync") private var sync = true
     @AppStorage("hud") private var hud = false

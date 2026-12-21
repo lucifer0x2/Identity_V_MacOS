@@ -1,6 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+runtime=IdentityV.app/Contents/Resources/Runtime
+test -x "$runtime/bin/wine" && test -x "$runtime/bin/wineserver"
+test ! -e IdentityV.app/Contents/Resources/loadingbay
+test ! -e IdentityV.app/Contents/Resources/FineWine.app
+cmp "$runtime/runtime.json" .identityv/FineWine.app/Contents/Resources/Runtime/runtime.json
+IdentityV.app/Contents/MacOS/IdentityV --doctor
 icon=".identityv/loadingbay/prefix/.finewine-apps/program/dwrg.app/Contents/Resources/AppIcon.icns"
 if [[ -f "$icon" ]]; then
   test "$(plutil -extract CFBundleIconFile raw IdentityV.app/Contents/Info.plist)" = IdentityV.icns
@@ -15,7 +21,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet Gamepad/{main_windows,input_windo
 test -x IdentityV.app/Contents/Resources/gamepad.exe
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -typecheck Sources/*.swift
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
-  Sources/{Frames,Local,LoginLink,NativeMenu,NativeRender,Runner,Runtime}.swift \
+  Sources/{Frames,GameImport,Local,LoginLink,NativeMenu,NativeRender,Runner,Runtime}.swift \
   Tests/{Core,LauncherProfileTests,NativeMenuTests,NativeRenderTests}.swift -o .build/core-tests
 .build/core-tests
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \

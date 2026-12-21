@@ -99,6 +99,7 @@ struct CoreTests {
         let mapping = bay.prefix.appendingPathComponent("dosdevices/c:")
         try fm.createDirectory(at: mapping.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fm.createSymbolicLink(at: mapping, withDestinationURL: bay.drive)
+        try checkNative(bay, runtime)
         try reject("client in standalone profile") { _ = try local.client() }
         try reject("no client fallback") { _ = try runner.perform(.client) }
         try fm.createDirectory(at: bay.clientPath.deletingLastPathComponent(), withIntermediateDirectories: true)

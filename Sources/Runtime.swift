@@ -5,6 +5,7 @@ struct Runtime {
     let loader: URL
     let server: URL
     let dxmt: URL
+    let nativeControl: Bool
     let defaults: [String: String]
 
     static func locate(in selected: URL) -> URL {
@@ -51,6 +52,7 @@ struct Runtime {
             throw Problem("Expected an ARM64 FineWine manifest with a relative DXMT path.")
         }
         dxmt = folder.appendingPathComponent(path).resolvingSymlinksInPath()
+        nativeControl = graphics["dxmt"]?["nativeControl"] as? String == "v1"
         func requireModule(_ file: URL) throws {
             let resolved = file.resolvingSymlinksInPath()
             guard resolved.path.hasPrefix(folder.path + "/"),

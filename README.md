@@ -33,6 +33,20 @@ The second command uses the original game 40 shortcut. Loading Bay 1.5.26.11 ope
 
 The profile requests FineWine's bundled KosmicKrisp Vulkan driver. The first desktop run with MoltenVK stalled at the logo with a vkCreateBuffer exception. DXMT remains selected for D3D11. A successful launcher process exit can occur before any window opens.
 
+### Native SDR trial
+
+With the regular game closed, open **Native Identity V.command** in Finder and choose **Play Identity V**. Switch back to the launcher with Command-Tab to change **Native · SDR** during play. OFF passes through the original DXMT presentation. ON blends a filmic curve into the image. SUPER increases that blend and adds local sharpening. The setting survives restart. Switch to OFF for the original colors. Quit the trial before opening the regular **IdentityV.app** to return to the nightly and its own game copy.
+
+The same live control is available in Terminal. Each command targets the prepared trial only.
+
+```sh
+./Native\ Identity\ V.command --render on
+./Native\ Identity\ V.command --render super
+./Native\ Identity\ V.command --render off
+```
+
+Native here means that the DXMT presentation input and output dimensions match. It does not force a game resolution. Automatic MetalFX scaling starts off and can change independently during a session. The effect covers the full SDR image, including the game HUD. The terrain demo's 3D lighting, material and depth effects require additional scene data. See [Native rendering](docs/native-render.md) for build instructions, supported surfaces and verification.
+
 ### Gamepad mapping (experimental)
 
 Select **Loading Bay** in IdentityV.app. Choose **Play Identity V** and use **Enable** in the Gamepad section. The control also works with an already running working copy. Keep the launcher open. Finish login yourself, focus the IdentityV game window and center the sticks with all buttons released. Try the controls in Single Training first.

@@ -99,6 +99,9 @@ struct LauncherView: View {
                 }
             }.disabled(busy)
             if useLoadingBay {
+                if let control = try? NativeRender(local, runtime: Runtime(runtimeURL)) {
+                    NativePanel(control: control).id(runtimeURL)
+                }
                 GamepadPanel(runtimeURL: runtimeURL, sync: sync)
             }
             HStack {

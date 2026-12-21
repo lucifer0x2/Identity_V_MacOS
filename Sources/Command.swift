@@ -2,10 +2,17 @@ import Foundation
 
 enum Command {
     static func run(_ args: [String]) -> Never {
-        let loadingBay = args.first == "--check-loadingbay" || args.first == "--loadingbay" || args.first == "--client"
+        let loadingBay = ["--check-loadingbay", "--loadingbay", "--client", "--render"].contains(args.first ?? "")
         let local = Local(root: Local.current.root, loadingBay: loadingBay)
         do {
             switch args.first {
+            case "--render":
+                guard (2...3).contains(args.count), let mode = NativeMode(rawValue: args[1].lowercased()) else {
+                    throw Problem("Use --render off|on|super [runtime].")
+                }
+                let runtime = try Runtime(selected(local, Array(args.dropFirst())))
+                try NativeRender(local, runtime: runtime).select(mode)
+                print("Native SDR requested: \(mode.rawValue.uppercased())")
             case "--doctor":
                 try Runtime.checkArm64(Bundle.main.executableURL!)
                 print("ARM64 launcher")
@@ -42,7 +49,7 @@ enum Command {
                 guard args.count == 2 else { throw Problem("Supply a Metal HUD log file.") }
                 print(try Frames(log: String(contentsOfFile: args[1], encoding: .utf8)).summary)
             default:
-                throw Problem("Use --doctor, --check, --install-standalone, --play, --check-loadingbay, --loadingbay, --client or --analyze <file>.")
+                throw Problem("Use --doctor, --check, --install-standalone, --play, --check-loadingbay, --loadingbay, --client, --render or --analyze <file>.")
             }
             exit(0)
         } catch { fail(error) }

@@ -33,13 +33,58 @@ inline float3 idvGrade(float3 color, bool linear) {
   return linear ? result : pow(result, 1.f / 2.2f);
 }
 
+// Keep the old grade and enhance luminance at three scales. Work in a
+// display-like range so that dark fabric gets a comparable contrast budget.
+inline float3 idvTexture(texture2d<float> image, uint2 p, float3 color, bool linear, uint scale) {
+  float3 lo = color, hi = color;
+  float3 near = idvCross(image, p, 1, lo, hi);
+  float3 mid = idvCross(image, p, 3 * scale, lo, hi);
+  float3 midRange = hi - lo;
+  float3 wide = idvCross(image, p, 8 * scale, lo, hi);
+  float3 range = hi - lo;
+  float3 base = idvGrade(color, linear);
+  if (linear) {
+    midRange = sqrt(midRange);
+    range = sqrt(range);
+    color = sqrt(color);
+    near = sqrt(near);
+    mid = sqrt(mid);
+    wide = sqrt(wide);
+    base = sqrt(base);
+  }
+  // Fade the broad band separately so distant high contrast edges do
+  // not suppress fine texture. Leave hard lettering at the original grade.
+  float mask = 1.f - smoothstep(.15f, .40f, max(midRange.r, max(midRange.g, midRange.b)));
+  float broad = 1.f - smoothstep(.16f, .42f, max(range.r, max(range.g, range.b)));
+  constexpr float3 luma(.2126f, .7152f, .0722f);
+  float high = dot(color - near, luma);
+  float contrast = dot(color - mid, luma) * .65f + dot(color - wide, luma) * (.46f * broad);
+  float signal = .82f * high + contrast;
+  float delta = .085f * signal / (.085f + abs(signal));
+  delta *= smoothstep(.003f, .015f, abs(signal));
+  float y = dot(base, luma);
+  float floor = min(base.r, min(base.g, base.b));
+  float ceiling = max(base.r, max(base.g, base.b));
+  // Limit overshoot near black and white and temper already saturated colors.
+  float room = min(floor, 1.f - ceiling);
+  float vibrance = .24f * (1.f - smoothstep(.12f, .55f, ceiling - floor));
+  float3 change = delta + (base - y) * vibrance;
+  float3 result = base + mask * clamp(change, -.65f * room, .65f * room);
+  return linear ? result * result : result;
+}
+
 inline float3 idvCompare(texture2d<float, access::sample> image, uint2 p, float3 color,
                          uint state, bool linear) {
   if (state <= 2) return idvNative(image, p, color, state, linear);
+  // Bits 18 and 17 are private presenter flags for Detail and spatial scale.
+  bool detail = (state & 0x40000u) != 0;
+  uint scale = (state & 0x20000u) ? 2 : 1;
+  if (detail && (state & 255) == 2) state &= ~0x60000u;
   uint mode = state & 255, strength = (state >> 8) & 255, split = (state >> 16) & 255;
   if ((state >> 24) != 2 || mode < 1 || mode > 2 || !strength || strength > 100 ||
       split > 1 || (split && p.x < image.get_width() / 2)) return color;
   float3 target = mode == 1 ? idvNative(image, p, color, 1, linear)
+                            : detail ? idvTexture(image, p, color, linear, scale)
                             : idvGrade(idvDetail(image, p, color, .68f, .26f), linear);
   return mix(color, target, float(strength) * .01f);
 }

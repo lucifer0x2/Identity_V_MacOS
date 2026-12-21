@@ -18,10 +18,16 @@ class ComparisonControl {
   unsigned frames = 0;
   const bool v3 = env::getEnvVar("IDV_NATIVE_RENDER") == "v3";
 
+#if __has_include("Live.hpp")
+  const bool v4 = env::getEnvVar("IDV_NATIVE_RENDER") == "v4";
+#else
+  static constexpr bool v4 = false;
+#endif
+
 public:
   ComparisonControl() {
-    if (!v3 && env::getEnvVar("IDV_NATIVE_RENDER") != "v2") return;
-    HANDLE file = CreateFileW(v3 ? L"C:\\idv-render-v3.bin" : L"C:\\idv-render-v2.bin", GENERIC_READ | GENERIC_WRITE,
+    if (!v4 && !v3 && env::getEnvVar("IDV_NATIVE_RENDER") != "v2") return;
+    HANDLE file = CreateFileW(v4 ? L"C:\\idv-render-v4.bin" : v3 ? L"C:\\idv-render-v3.bin" : L"C:\\idv-render-v2.bin", GENERIC_READ | GENERIC_WRITE,
         FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file != INVALID_HANDLE_VALUE) {
       LARGE_INTEGER bytes;
@@ -41,7 +47,19 @@ public:
     if (view) UnmapViewOfFile(view);
   }
 
+  uint32_t graphicsRequest() const {
+    if (!v4 || !view) return 0;
+    auto r = __atomic_load_n(&view->request, __ATOMIC_ACQUIRE);
+    auto amount = (r >> 8) & 255;
+    // Flag 6 selects Detail. Bits 4 and 5 are reserved for encoder feedback.
+    return (r & 0xff0000ffu) == 0x04000002u && amount && amount <= 100 && ((r >> 16) & 0xbf) <= 11 ? r : 0;
+  }
+
   uint32_t contactRequest() const {
+    if (v4) {
+      auto r = graphicsRequest();
+      return r & (2u << 16) ? r : 0;
+    }
     if (!v3 || !view) return 0;
     auto r = __atomic_load_n(&view->request, __ATOMIC_ACQUIRE);
     auto amount = (r >> 8) & 255;
@@ -55,13 +73,15 @@ public:
     if (!view) return legacy.level(!reason, width, height);
 
     // A contact draw already encoded for this frame fixes its strength and split.
-    bool applied = v3 && (surface >> 24) == 3;
-    const uint32_t request = applied ? (surface & ~255u) | 2u :
+    bool snapshot = v4 && (surface >> 24) == 4;
+    bool applied = (v3 && (surface >> 24) == 3) || (snapshot && (surface & (1u << 20)));
+    const uint32_t request = snapshot ? (surface & 0xff4fff00u) | 2u : applied ? (surface & ~255u) | 2u :
         __atomic_load_n(&view->request, __ATOMIC_ACQUIRE);
     uint32_t mode = request & 255;
     uint32_t strength = (request >> 8) & 255;
     uint32_t flags = (request >> 16) & 255, split = flags & 1;
-    if ((request >> 24) != (v3 ? 3 : 2) || mode > 2 || strength > 100 || flags > (v3 ? 3 : 1)) {
+    if ((request >> 24) != (v4 ? 4 : v3 ? 3 : 2) || mode > 2 || strength > 100 ||
+        (v4 ? (flags & 0xbf) > 11 : flags > (v3 ? 3 : 1))) {
       reason = 5;
       strength = split = 0;
     } else if (!reason && mode && !strength) {
@@ -69,14 +89,21 @@ public:
     }
     if (reason) mode = 0;
     unsigned contact = applied ? 2 : mode == 2 && (flags & 2) ? 4 : 0;
+    unsigned anime = v4 && mode == 2 && (flags & 12) ?
+        (snapshot && (surface & (1u << 21)) ? ((flags & 12) << 1) : 32u) : 0;
+    unsigned detail = v4 && mode == 2 ? flags & 64 : 0;
     uint64_t report = (uint64_t(height) << 48) | (uint64_t(width) << 32) |
-        ((reason | spatial) << 24) | ((split | contact) << 16) | (strength << 8) | mode;
+        ((reason | spatial) << 24) | ((split | contact | anime | detail) << 16) | (strength << 8) | mode;
     if (report != last || ++frames >= 16) {
       if (report != last) {
         const char *levels[] = {"OFF", "ON", "SUPER"};
         const char *reasons[] = {"ok", "HDR", "MSAA", "size", "format", "control", "zero"};
         Logger::info(str::format("IDV Comparison: ", levels[mode], " ", strength, "% split=", split,
-            " ", width, "x", height, spatial ? " MetalFX" : " direct", " reason=", reasons[reason],
+            " ", width, "x", height, anime == 8 || anime == 16 ? " 2x" : spatial ? " MetalFX" : " direct", " reason=", reasons[reason],
+            v4 ? (anime == 8 ? " Anime4K=3d" : anime == 16 ? " Anime4K=aa" :
+                  anime ? " Anime4K=fallback" : " Anime4K=off") : "",
+            v4 ? (applied ? " NNAO=active" : contact ? " NNAO=no-match" : " NNAO=off") : "",
+            v4 ? (detail ? " Detail=active" : " Detail=off") : "",
             v3 ? (applied ? " SSAO=active" : contact ? " SSAO=no-match" : " SSAO=off") : ""));
         last = report;
       }
@@ -87,7 +114,8 @@ public:
       __atomic_store_n(&view->report, report, __ATOMIC_RELEASE);
       __atomic_store_n(&view->seconds, uint32_t(ticks / 10000000 - 11644473600ULL), __ATOMIC_RELEASE);
     }
-    return mode ? 0x02000000u | (split << 16) | (strength << 8) | mode : 0;
+    unsigned filter = detail ? (spatial ? 6u : 4u) : 0u;
+    return mode ? 0x02000000u | ((split | filter) << 16) | (strength << 8) | mode : 0;
   }
 };
 

@@ -5,6 +5,10 @@ import Metal
 @main
 struct NativeMetalTests {
     static func main() throws {
+        let preview = CommandLine.arguments.dropFirst().first == "--preview"
+        if preview, let root = CommandLine.arguments.dropFirst(2).first {
+            guard FileManager.default.changeCurrentDirectoryPath(root) else { throw Failure("Missing project") }
+        }
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else {
             print("SKIP Native Metal checks (no GPU)")
             return
@@ -129,6 +133,10 @@ struct NativeMetalTests {
             precondition(gap > oldGap)
             print(String(format: "ON to SUPER mean RGB difference %.3f -> %.3f", oldGap, gap))
         }
+        let measurements = try checkDetail(width: width, height: height, original: pixels, run: run) { data in
+            pixels = data
+            input.replace(region: region, mipmapLevel: 0, withBytes: data, bytesPerRow: width*4)
+        }
         // A one-pixel pan should translate the result exactly away from clamped borders.
         let still = try run(0x02006402, 0)
         let original = pixels
@@ -147,5 +155,6 @@ struct NativeMetalTests {
         }
         print("Integer motion, split alignment, zero strength and interpolation passed.")
         print("Native Metal SDR modes, endpoints, alpha and OFF replay passed on \(device.name).")
+        if preview { try showDetail(queue: queue, pipeline: pipeline, measurements: measurements) }
     }
 }

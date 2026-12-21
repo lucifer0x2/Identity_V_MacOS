@@ -4,6 +4,7 @@
 // background pixels beside the rectangle may darken. Rows 20–21 are HUD.
 static void checkContact(D3D11_MAPPED_SUBRESOURCE rgb, D3D11_MAPPED_SUBRESOURCE map,
                          UINT w, UINT h, LONG x, bool reverse, int expected) {
+  bool graphics = getenv("IDV_GRAPHICS_FIXTURE") != nullptr;
   int changed = 0, left = 0, right = 0;
   int edge[3]{}, outer[3]{};
   for (LONG j = 0; j < LONG(h); ++j) for (LONG i = 0; i < LONG(w); ++i) {
@@ -13,9 +14,17 @@ static void checkContact(D3D11_MAPPED_SUBRESOURCE rgb, D3D11_MAPPED_SUBRESOURCE 
     auto p = (BYTE *)rgb.pData + j*rgb.RowPitch + 4*i;
     float z = ((float *)((BYTE *)map.pData + j*map.RowPitch))[i];
     int band = j < 17 ? 0 : j < 32 ? 1 : 2;
-    float disparity = (red ? .30f : .25f) * (band == 0 ? .1f : band == 1 ? .5f : 1.f);
+    float disparity = (red ? (graphics ? .2575f : .30f) : .25f) * (band == 0 ? .1f : band == 1 ? .5f : 1.f);
     bool ok = std::abs(z - (1.f - disparity)) <= 1e-7f && p[1] == 0 && p[3] == 255;
-    if (red || overlay) ok &= p[0] == 255 && p[2] == 0;
+    if (graphics && !overlay) {
+      auto intensity = p[red ? 0 : 2];
+      ok &= p[red ? 2 : 0] == 0;
+      if (intensity != 255) {
+        ok &= expected && band != 0 && intensity >= 198 && i >= x-10 && i < x+42 && j < 58;
+        ++changed;
+        if (i < LONG(w/2)) ++left; else ++right;
+      }
+    } else if (red || overlay) ok &= p[0] == 255 && p[2] == 0;
     else {
       ok &= p[0] == 0;
       if (p[2] != 255) {
@@ -38,7 +47,9 @@ static void checkContact(D3D11_MAPPED_SUBRESOURCE rgb, D3D11_MAPPED_SUBRESOURCE 
   if (expected) {
     printf("blue loss near/mid/far: edge=%d/%d/%d outer=%d/%d/%d\n",
            edge[2], edge[1], edge[0], outer[2], outer[1], outer[0]);
-    if (edge[0] || !edge[1] || 2*edge[1] >= edge[2] || outer[0] || outer[1] || !outer[2])
+    if (graphics) {
+      if (edge[0] || outer[0] || edge[2] <= edge[1]) exit(8);
+    } else if (edge[0] || !edge[1] || 2*edge[1] >= edge[2] || outer[0] || outer[1] || !outer[2])
       exit(8);
   }
   fflush(stdout);

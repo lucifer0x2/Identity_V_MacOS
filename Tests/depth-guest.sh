@@ -9,6 +9,8 @@ if [[ "${1:-}" == --guest && "$0" == */DepthFixture.app/Contents/Resources/guest
     if [[ -f comparison ]]; then trial="$root/.build/super-trial"; fi
     if [[ -f flow ]]; then trial="$root/.build/flow-trial"; fi
     if [[ -f ssao ]]; then trial="$root/.build/ssao-distance-trial"; fi
+    if [[ -f graphics ]]; then trial="$root/.build/graphics-trial"; fi
+    if [[ -f detail ]]; then trial="$root/.build/detail-trial"; fi
     rt="$trial/Runtime"
     export HOME="$trial/home" TMPDIR="$trial/tmp/"
     export WINEPREFIX="$trial/.identityv/loadingbay/prefix"
@@ -19,6 +21,7 @@ if [[ "${1:-}" == --guest && "$0" == */DepthFixture.app/Contents/Resources/guest
     if [[ -f ssao ]]; then
         # Match the probe server that can still be idle just after --prepare.
         export WINEMSYNC=1 IDV_NATIVE_RENDER=v3 DXMT_IDV_DEPTH=flow IDV_FLOW_FIXTURE=1 IDV_SSAO_FIXTURE=1
+        if [[ -f graphics ]]; then export IDV_NATIVE_RENDER=v4 IDV_GRAPHICS_FIXTURE=1; fi
         export DXMT_METALFX_SPATIAL_SWAPCHAIN="$(cat ssao)"
         "$WINELOADER" "$PWD/depth.exe" > contact.log 2>&1
         touch passed
@@ -53,7 +56,9 @@ if [[ "${1:-}" == --guest && "$0" == */DepthFixture.app/Contents/Resources/guest
     exit
 fi
 cd -P "$(dirname "$0")/.."
-[[ "$(uname -m)" == arm64 && ( $# == 1 || ( $# == 2 && ( "$2" == --super || "$2" == --flow || "$2" == --ssao ) ) ) ]] || exit 1
+profile="${2:-}"
+if [[ "$profile" == --detail ]]; then set -- "$1" --graphics; fi
+[[ "$(uname -m)" == arm64 && ( $# == 1 || ( $# == 2 && ( "$2" == --super || "$2" == --flow || "$2" == --ssao || "$2" == --graphics ) ) ) ]] || exit 1
 base="$(cd -P "$1" && pwd)"
 [[ "$base" == "$(cd -P ../FineWine && pwd)"/build/idv.* && -f "$base/compile-resume.log" ]] || exit 1
 trial="$PWD/.build/depth-trial"
@@ -61,12 +66,16 @@ control=idv-render-v1.bin
 if [[ "${2:-}" == --super ]]; then trial="$PWD/.build/super-trial"; fi
 if [[ "${2:-}" == --flow ]]; then trial="$PWD/.build/flow-trial"; control=idv-render-v2.bin; fi
 if [[ "${2:-}" == --ssao ]]; then trial="$PWD/.build/ssao-distance-trial"; control=idv-render-v3.bin; fi
+if [[ "${2:-}" == --graphics ]]; then trial="$PWD/.build/graphics-trial"; control=idv-render-v4.bin; fi
+if [[ "$profile" == --detail ]]; then trial="$PWD/.build/detail-trial"; fi
 [[ "$(realpath "$trial")" == "$trial" && -f "$trial/.identityv/loadingbay/prefix/drive_c/$control" ]] || exit 1
 if /usr/sbin/lsof -nP -t +D "$trial/.identityv/loadingbay/prefix" >/dev/null; then
     echo "Close the trial client and gamepad before running the fixture." >&2
     exit 1
 fi
-if [[ "${2:-}" == --ssao ]]; then
+if [[ "${2:-}" == --graphics ]]; then
+    test "$(plutil -extract graphics.dxmt.nativeGraphics raw "$trial/Runtime/runtime.json")" = v1
+elif [[ "${2:-}" == --ssao ]]; then
     test "$(plutil -extract graphics.dxmt.nativeSSAO raw "$trial/Runtime/runtime.json")" = v1
 elif [[ "${2:-}" == --super || "${2:-}" == --flow ]]; then
     test "$(plutil -extract graphics.dxmt.nativeComparison raw "$trial/Runtime/runtime.json")" = v2
@@ -101,10 +110,20 @@ plutil -insert CFBundleIdentifier -string local.identityv.depth-fixture "$app/Co
 plutil -insert CFBundleExecutable -string run "$app/Contents/Info.plist"
 plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
-if [[ "${2:-}" == --ssao ]]; then
+if [[ "${2:-}" == --ssao || "${2:-}" == --graphics ]]; then
     echo "${IDV_TEST_SPATIAL:-0}" > "$work/ssao"
-    launcher=(./Native\ Identity\ V.command --ssao)
-    "${launcher[@]}" --render super --strength 100 --full --no-ssao
+    launcher=(./Native\ Identity\ V.command "$profile")
+    enable=(--ssao); split=(--split); disable=(--no-ssao); shadow=SSAO
+    if [[ "$2" == --graphics ]]; then
+        touch "$work/graphics"
+        enable=(--nnao --anime); split=(--split --anime-aa); disable=(--no-nnao --no-anime); shadow=NNAO
+        if [[ "$profile" == --detail ]]; then
+            touch "$work/detail"
+            enable+=(--detail)
+            disable+=(--no-detail)
+        fi
+    fi
+    "${launcher[@]}" --render super --strength 100 --full "${disable[@]}"
     open -W -n -g "$app" --stderr "$work/app.log" &
     pid=$!
     advance_contact_test() {
@@ -119,17 +138,32 @@ if [[ "${2:-}" == --ssao ]]; then
         "${launcher[@]}" --render "$@"
         touch "$work/$label"
     }
-    advance_contact_test enable super --ssao
-    advance_contact_test split super --split
+    advance_contact_test enable super "${enable[@]}"
+    advance_contact_test split super "${split[@]}"
     advance_contact_test zero super --strength 0
     advance_contact_test basic on --strength 100
-    advance_contact_test disable super --full --no-ssao
+    advance_contact_test disable super --full "${disable[@]}"
     wait "$pid"
     test -f "$work/passed"
     grep -q 'SSAO guest OK' "$work/contact.log"
-    grep -q 'SSAO=active' "$work/contact.log"
-    grep -q 'SSAO=no-match' "$work/contact.log"
-    echo "SSAO live toggles, split, HUD, reverse depth bypass, resize and pixel checks passed"
+    grep -q "$shadow=active" "$work/contact.log"
+    grep -q "$shadow=no-match" "$work/contact.log"
+    if [[ "$profile" == --detail ]]; then
+        grep -q 'split=1 .*NNAO=active Detail=active' "$work/contact.log"
+        grep -q 'OFF 0% .*Detail=off' "$work/contact.log"
+        grep -q 'ON 100% .*Detail=off' "$work/contact.log"
+        "${launcher[@]}" --render super --detail
+    fi
+    if [[ "$2" == --graphics ]]; then
+        if [[ "${IDV_TEST_SPATIAL:-0}" == 1 ]]; then
+            grep -q 'Anime4K=3d NNAO=active' "$work/contact.log"
+            grep -q 'Anime4K=aa NNAO=active' "$work/contact.log"
+        else
+            grep -q 'Anime4K=fallback NNAO=active' "$work/contact.log"
+        fi
+        grep -q 'Anime4K=off NNAO=off' "$work/contact.log"
+    fi
+    echo "$shadow live toggles, split, HUD, reverse depth bypass, resize and pixel checks passed"
     exit
 fi
 if [[ "${2:-}" == --super || "${2:-}" == --flow ]]; then

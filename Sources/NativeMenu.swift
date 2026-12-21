@@ -47,8 +47,22 @@ final class NativeMenu: NSObject, NSMenuDelegate {
             let split = menu.addItem(withTitle: "Split · OFF left", action: #selector(toggleSplit), keyEquivalent: "")
             split.target = self
             split.state = state.split ? .on : .off
+            if control.supportsDetail {
+                let detail = menu.addItem(withTitle: "Detail", action: #selector(toggleDetail), keyEquivalent: "")
+                detail.target = self
+                detail.state = state.detail ? .on : .off
+            }
+            if control.graphics {
+                for index in 1...2 {
+                    let option = menu.addItem(withTitle: NativeSettings.scalers[index],
+                                              action: #selector(toggleAnime(_:)), keyEquivalent: "")
+                    option.target = self
+                    option.tag = index
+                    option.state = state.anime == index ? .on : .off
+                }
+            }
             if control.contact {
-                let contact = menu.addItem(withTitle: "SSAO", action: #selector(toggleSSAO), keyEquivalent: "")
+                let contact = menu.addItem(withTitle: state.shadowName, action: #selector(toggleSSAO), keyEquivalent: "")
                 contact.target = self
                 contact.state = state.ssao ? .on : .off
                 note(state.contactReport, in: menu)
@@ -70,6 +84,14 @@ final class NativeMenu: NSObject, NSMenuDelegate {
 
     @objc private func toggleSplit() {
         apply { try control.select(nil, split: !control.settings().split) }
+    }
+
+    @objc private func toggleDetail() {
+        apply { try control.select(nil, detail: !control.settings().detail) }
+    }
+
+    @objc private func toggleAnime(_ sender: NSMenuItem) {
+        apply { try control.select(nil, anime: control.settings().anime == sender.tag ? 0 : sender.tag) }
     }
 
     @objc private func toggleSSAO() {

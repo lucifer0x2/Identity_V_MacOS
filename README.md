@@ -33,7 +33,17 @@ The second command uses the original game 40 shortcut. Loading Bay 1.5.26.11 ope
 
 The profile requests FineWine's bundled KosmicKrisp Vulkan driver. The first desktop run with MoltenVK stalled at the logo with a vkCreateBuffer exception. DXMT remains selected for D3D11. A successful launcher process exit can occur before any window opens.
 
+### Offline neural preview
+
+Open **Graphics Preview.command** for [pretrained Anime4K 3D and NNAO](docs/native-graphics.md). Use **Courtyard** to compare shadows. Select **Open PNG…** to compare scaling on a screenshot. On a fresh checkout, run `./Graphics\ Preview.command --prepare` once for the pinned input files. Normal launches stay offline.
+
+Open **Neural Preview.command** to build a small local model and compare the two sides of a test image. Choose **Open PNG…** for a screenshot. The slider reveals the original on the left and Metal processing on the right. This separate experiment has no game connection, capture or downloads. See [Task 004 phase 4](docs/native-neural.md) for benchmark commands and limitations.
+
 ### Native SDR trial
+
+Open **Detail Identity V.command** for the [phase 4 texture comparison](docs/native-graphics.md#compare-detail-in-play). Choose **Play Identity V** and keep the panel open. With **SUPER** selected, toggle **Detail** in the launcher or **IDV** menu while looking at the same fabric or scenery. The new profile starts with Detail at 100% and the two neural options off. It works at direct resolution and with spatial upscaling.
+
+Open **Graphics Identity V.command** for the [live Anime4K and NNAO trial](docs/native-graphics.md). Keep the panel open and select **Play Identity V**. Use **SUPER** and the **Anime4K 3D**, **AA** and **NNAO** controls in the panel or **IDV** menu. If the status says **Direct**, enable **View → MetalFX Upscaling** in the game with Control-Command-U. Anime4K needs a 2× output. NNAO needs matching scene depth.
 
 For the [Task 004 color comparison](docs/native-super.md), open **SUPER Identity V.command**. This separate profile started with a clone of the phase 1 training data. Choose **Play Identity V**. Use **Strength** for 0–100% and leave **Split · OFF left** unchecked for a full picture. The launcher reports the latest mode, scaling and fallback. Quit the game before changing profiles.
 

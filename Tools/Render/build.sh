@@ -4,11 +4,11 @@ set -euo pipefail
 umask 077
 cd -P "$(dirname "$0")/../.."
 test "$(uname -m)" = arm64
-[[ $# = 1 || ( $# = 2 && ( "$2" = --depth || "$2" = --super || "$2" = --flow || "$2" = --ssao ) ) ]] || {
-  echo "Pass one completed Task 003 build directory and optionally --depth, --super, --flow or --ssao." >&2; exit 2
+[[ $# = 1 || ( $# = 2 && ( "$2" = --depth || "$2" = --super || "$2" = --flow || "$2" = --ssao || "$2" = --graphics ) ) ]] || {
+  echo "Pass one completed Task 003 build directory and optionally --depth, --super, --flow, --ssao or --graphics." >&2; exit 2
 }
 variant="${2:-}"
-if [[ "$variant" = --ssao ]]; then variant=--flow; fi
+if [[ "$variant" = --ssao || "${2:-}" = --graphics ]]; then variant=--flow; fi
 REPO="$(cd -P ../FineWine && pwd)"
 base="$(cd -P "${1:?Pass the completed FineWine build directory}" && pwd)"
 [[ "$base" = "$REPO"/build/idv.* && -f "$base/compile-resume.log" ]] || exit 1
@@ -40,10 +40,17 @@ if [[ "$variant" = --super || "$variant" = --flow ]]; then
   git -C "$work/src" apply "$PWD/Tools/Render/comparison.patch"
   cp Tools/Render/Comparison.{metal,hpp} "$work/src/src/dxmt/"
 fi
-if [[ "${2:-}" = --ssao ]]; then
+if [[ "${2:-}" = --ssao || "${2:-}" = --graphics ]]; then
   git -C "$work/src" apply "$PWD/Tools/Render/ssao.patch"
   cp Tools/Render/SsaoMatch.hpp "$work/src/src/d3d11/"
   cp Tools/Render/{SSAO.metal,SsaoPass.hpp} "$work/src/src/dxmt/"
+fi
+if [[ "${2:-}" = --graphics ]]; then
+  target="$work/src/src/dxmt"
+  cp Tools/Render/Live.{metal,hpp} Tools/Graphics/{Anime,Occlusion}.metal "$target/"
+  python3 -I -B Tools/Graphics/prepare.py .build/graphics "$target"
+  python3 -I -B Tools/Render/embed.py "$target"
+  git -C "$work/src" apply "$PWD/Tools/Render/live.patch"
 fi
 tools="$base/tools"
 cd "$work"
@@ -80,10 +87,17 @@ elif [[ "$variant" = --super || "$variant" = --flow ]]; then
     plutil -insert environment -json '{"DXMT_IDV_DEPTH":"flow"}' Runtime/runtime.json
     plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-flow-v1 Runtime/runtime.json
   fi
-  if [[ "$2" = --ssao ]]; then
+  if [[ "$2" = --ssao || "${2:-}" = --graphics ]]; then
     LC_ALL=C grep -aq 'idv_ssao' "$dll"
     plutil -insert graphics.dxmt.nativeSSAO -string v1 Runtime/runtime.json
     plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-ssao-v1 Runtime/runtime.json
+  fi
+  if [[ "$2" = --graphics ]]; then
+    LC_ALL=C grep -aq 'idv_nnao' "$dll"
+    LC_ALL=C grep -aq 'idv_anime' "$dll"
+    plutil -insert graphics.dxmt.nativeGraphics -string v1 Runtime/runtime.json
+    plutil -insert graphics.dxmt.nativeDetail -string v1 Runtime/runtime.json
+    plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-graphics-detail-v1 Runtime/runtime.json
   fi
 fi
 plutil -convert json Runtime/runtime.json

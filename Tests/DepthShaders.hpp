@@ -14,6 +14,9 @@ float contactZ(float y, float disparity) {
 float4 contactRed(float4 p : SV_Position, out float z : SV_Depth) : SV_Target {
   z = contactZ(p.y, .30); return float4(1,0,0,1);
 }
+float4 graphicsRed(float4 p : SV_Position, out float z : SV_Depth) : SV_Target {
+  z = contactZ(p.y, .2575); return float4(1,0,0,1);
+}
 float4 contactBlue(float4 p : SV_Position, out float z : SV_Depth) : SV_Target {
   z = contactZ(p.y, .25); return float4(0,0,1,1);
 }

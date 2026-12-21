@@ -7,10 +7,17 @@ import sys
 
 BUILD = Path(__file__).resolve().parents[2] / ".build"
 PROFILE = Path(".identityv/loadingbay/prefix")
-if sys.argv[1:] not in ([], ["--ssao"]):
-    raise SystemExit("Use no arguments for SUPER or --ssao for the SSAO trial")
-SOURCE = BUILD / ("flow-trial" if sys.argv[1:] else "depth-trial") / PROFILE
-DEST = BUILD / ("ssao-distance-trial" if sys.argv[1:] else "super-trial") / PROFILE
+TRIALS = {
+    (): ("depth-trial", "super-trial"),
+    ("--ssao",): ("flow-trial", "ssao-distance-trial"),
+    ("--graphics",): ("ssao-distance-trial", "graphics-trial"),
+    ("--detail",): ("graphics-trial", "detail-trial"),
+}
+if tuple(sys.argv[1:]) not in TRIALS:
+    raise SystemExit("Use no arguments for SUPER, --ssao, --graphics or --detail")
+source, destination = TRIALS[tuple(sys.argv[1:])]
+SOURCE = BUILD / source / PROFILE
+DEST = BUILD / destination / PROFILE
 CLIENT = Path("drive_c/IDV-Check")
 
 

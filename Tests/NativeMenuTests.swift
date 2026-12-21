@@ -30,7 +30,30 @@ extension CoreTests {
         try press("OFF")
         let final = try control.settings()
         try require(final.mode == .off && final.split && final.strength == 42, "mode preserves latest controls")
-        if control.contact {
+        if control.supportsDetail {
+            try press("Detail")
+            let enabled = try control.settings()
+            try require(enabled.mode == .superMode && enabled.detail && enabled.strength == 42, "Detail mode")
+            try press("Detail")
+            try require(try !control.settings().detail, "return to normal SUPER")
+        } else {
+            try require(menu.item(withTitle: "Detail") == nil, "hide Detail on earlier builds")
+        }
+        if control.graphics {
+            try press("Anime4K 3D")
+            let first = try control.settings()
+            try require(first.mode == .superMode && first.anime == 1 && !first.ssao, "enable scaler alone")
+            try press("NNAO")
+            try press("Anime4K 3D AA")
+            let both = try control.settings()
+            try require(both.anime == 2 && both.ssao && both.split && both.strength == 42, "combined effects")
+            try press("Anime4K 3D AA")
+            let shadows = try control.settings()
+            try require(shadows.ssao && shadows.anime == 0, "disable only scaler")
+            try press("NNAO")
+            try require(try !control.settings().ssao, "disable shadows")
+            try require(menu.item(withTitle: "SSAO") == nil, "separate shadow paths")
+        } else if control.contact {
             try press("SUPER")
             try press("SSAO")
             let contact = try control.settings()

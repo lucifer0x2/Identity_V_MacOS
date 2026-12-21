@@ -9,7 +9,7 @@ struct NativePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label(control.depthNotice ?? (control.contact ? "Native · Experimental" : control.comparison ? "Native · SDR v2" : "Native · SDR"),
+                Label(control.depthNotice ?? (control.graphics ? "Graphics · Experimental" : control.contact ? "Native · Experimental" : control.comparison ? "Native · SDR v2" : "Native · SDR"),
                       systemImage: "slider.horizontal.3").fontWeight(.medium)
                 Spacer()
                 Picker("Native effects", selection: Binding(get: { state.mode }, set: { choose($0) })) {
@@ -32,7 +32,20 @@ struct NativePanel: View {
             }
             if control.contact {
                 HStack {
-                    Toggle("SSAO", isOn: Binding(get: { state.ssao }, set: { choose(nil, ssao: $0) }))
+                    if control.supportsDetail {
+                        Toggle("Detail", isOn: Binding(get: { state.detail }, set: { choose(nil, detail: $0) }))
+                            .help("Boost texture contrast in SUPER, including at direct resolution.")
+                    }
+                    if control.graphics {
+                        Toggle("Anime4K 3D", isOn: Binding(get: { state.anime != 0 },
+                                                          set: { choose(nil, anime: $0 ? 1 : 0) }))
+                            .toggleStyle(.switch)
+                        Toggle("AA", isOn: Binding(get: { state.anime == 2 },
+                                                  set: { choose(nil, anime: $0 ? 2 : 1) }))
+                            .disabled(state.anime == 0)
+                        Spacer()
+                    }
+                    Toggle(state.shadowName, isOn: Binding(get: { state.ssao }, set: { choose(nil, ssao: $0) }))
                         .toggleStyle(.switch)
                     Text(state.contactReport).foregroundStyle(.secondary)
                 }
@@ -71,9 +84,10 @@ struct NativePanel: View {
         } catch { failure = error.localizedDescription }
     }
 
-    private func choose(_ next: NativeMode?, strength: Int? = nil, split: Bool? = nil, ssao: Bool? = nil) {
+    private func choose(_ next: NativeMode?, strength: Int? = nil, split: Bool? = nil, ssao: Bool? = nil,
+                        anime: Int? = nil, detail: Bool? = nil) {
         do {
-            try control.select(next, strength: strength, split: split, ssao: ssao)
+            try control.select(next, strength: strength, split: split, ssao: ssao, anime: anime, detail: detail)
             refresh()
         } catch { failure = error.localizedDescription }
     }

@@ -51,12 +51,15 @@ enum Command {
     }
 
     private static func render(_ local: Local, _ args: [String]) throws {
-        let usage = Problem("Use --status or --render off|on|super [--strength 0-100] [--split|--full] [--ssao|--no-ssao] [runtime].")
+        let usage = Problem("Use --status or --render off|on|super [--strength 0-100] [--split|--full] [--detail|--no-detail] [--ssao|--no-ssao] [--nnao|--no-nnao] [--anime|--anime-aa|--no-anime] [runtime].")
         var rest = args.dropFirst()
         var mode: NativeMode?
         var strength: Int?
         var split: Bool?
         var ssao: Bool?
+        var nnao: Bool?
+        var anime: Int?
+        var detail: Bool?
         if args.first == "--render" {
             guard let level = rest.popFirst(), let parsed = NativeMode(rawValue: level.lowercased()) else {
                 throw usage
@@ -71,6 +74,15 @@ enum Command {
                 case "--split", "--full":
                     guard split == nil else { throw usage }
                     split = flag == "--split"
+                case "--anime", "--anime-aa", "--no-anime":
+                    guard anime == nil else { throw usage }
+                    anime = flag == "--anime" ? 1 : flag == "--anime-aa" ? 2 : 0
+                case "--nnao", "--no-nnao":
+                    guard nnao == nil else { throw usage }
+                    nnao = flag == "--nnao"
+                case "--detail", "--no-detail":
+                    guard detail == nil else { throw usage }
+                    detail = flag == "--detail"
                 case "--ssao", "--no-ssao":
                     guard ssao == nil else { throw usage }
                     ssao = flag == "--ssao"
@@ -81,11 +93,14 @@ enum Command {
         guard rest.count <= 1, rest.first?.hasPrefix("--") != true else { throw usage }
         let runtime = try Runtime(selected(local, ["--render"] + rest))
         let control = try NativeRender(local, runtime: runtime)
-        if let mode { try control.select(mode, strength: strength, split: split, ssao: ssao) }
+        guard control.graphics ? ssao == nil : nnao == nil && anime == nil else { throw usage }
+        if let mode { try control.select(mode, strength: strength, split: split, ssao: ssao ?? nnao, anime: anime, detail: detail) }
         let state = try control.settings()
         print("Native SDR requested: " + (control.comparison ? state.summary : state.mode.rawValue.uppercased()))
         if control.comparison { print(state.effective) }
-        if control.contact { print("SSAO requested \(state.ssao ? "on" : "off") · " + state.contactReport) }
+        if control.graphics { print("Scaler requested · " + NativeSettings.scalers[state.anime]) }
+        if control.supportsDetail { print("Detail requested · " + (state.detail ? "On" : "Off")) }
+        if control.contact { print("\(state.shadowName) requested \(state.ssao ? "on" : "off") · " + state.contactReport) }
         if let notice = control.depthNotice { print(notice) }
     }
 

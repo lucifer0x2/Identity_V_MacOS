@@ -69,8 +69,9 @@ extension CoreTests {
         for invalid in [-1, 101] {
             try reject("invalid strength") { try modern.select(.on, strength: invalid) }
         }
-        var now = UInt32(Date().timeIntervalSince1970)
-        let stamp = withUnsafeBytes(of: &now) { Array($0) }
+        var stamp: [UInt8] {
+            withUnsafeBytes(of: UInt32(Date().timeIntervalSince1970)) { Array($0) }
+        }
         try mapped.seek(toOffset: 4)
         try mapped.write(contentsOf: Data(stamp + [2, 100, 1, 128, 64, 1, 180, 0]))
         try modern.select(.off)
@@ -120,6 +121,46 @@ extension CoreTests {
         try reject("invalid SSAO flags") { _ = try trial.settings() }
         try trial.select(.off)
         try MainActor.assumeIsolated { try checkMenu(trial) }
+        try reject("no Anime4K on SSAO") { try trial.select(nil, anime: 1) }
+        try Data(#"{"environment":{"DXMT_IDV_DEPTH":"flow"},"graphics":{"dxmt":{"dllPath":"lib/dxmt","nativeControl":"v1","nativeComparison":"v2","nativeSSAO":"v1","nativeGraphics":"v1"}}}"#.utf8)
+            .write(to: manifest)
+        let graphics = try NativeRender(bay, runtime: Runtime(runtime.root))
+        let v4 = bay.drive.appendingPathComponent("idv-render-v4.bin")
+        try MainActor.assumeIsolated { try checkMenu(graphics) }
+        try graphics.select(.superMode, strength: 80, split: true, ssao: true, anime: 2)
+        try require(try Data(contentsOf: v4).prefix(4) == Data([2, 80, 11, 4]), "graphics flags")
+        try require(try !trial.settings().ssao, "v3 unaffected")
+        try reject("invalid scaler") { try graphics.select(nil, anime: 3) }
+        let live = try FileHandle(forUpdating: v4)
+        try live.seek(toOffset: 4)
+        try live.write(contentsOf: Data(stamp + [2, 80, 19, 128, 64, 1, 180, 0]))
+        let active = try graphics.settings()
+        try require(active.contactReport == "NNAO · Active" && active.effective.contains("Anime4K 3D AA"), "AA status \(active.contactReport) \(active.effective)")
+        try live.seek(toOffset: 10)
+        try live.write(contentsOf: Data([37, 0]))
+        let bypass = try graphics.settings()
+        try require(bypass.contactReport.contains("No matching") && bypass.effective.contains("skipped"), "bypass")
+        try live.seek(toOffset: 2)
+        try live.write(contentsOf: Data([12]))
+        try live.close()
+        try reject("invalid graphics flags") { _ = try graphics.settings() }
+        try graphics.select(.off)
+        try reject("Detail requires runtime support") { try graphics.select(nil, detail: true) }
+        try Data(#"{"environment":{"DXMT_IDV_DEPTH":"flow"},"graphics":{"dxmt":{"dllPath":"lib/dxmt","nativeControl":"v1","nativeComparison":"v2","nativeSSAO":"v1","nativeGraphics":"v1","nativeDetail":"v1"}}}"#.utf8)
+            .write(to: manifest)
+        let detail = try NativeRender(bay, runtime: Runtime(runtime.root))
+        try MainActor.assumeIsolated { try checkMenu(detail) }
+        try detail.select(.off, strength: 0, split: true, ssao: true, anime: 2)
+        try detail.select(nil, detail: true)
+        try require(try Data(contentsOf: v4).prefix(4) == Data([2, 100, 75, 4]), "Detail preserves AA and shadows")
+        try reject("old graphics cannot interpret new flags") { _ = try graphics.settings() }
+        try Data([2, 100, 75, 4] + stamp + [2, 100, 83, 128, 64, 1, 180, 0]).write(to: v4)
+        let combined = try detail.settings()
+        try require(combined.effective.contains("Anime4K 3D AA 320×180 · Detail") && combined.anime == 2 &&
+                    combined.contactReport.contains("Active"), "Detail active with AA and NNAO")
+        try detail.select(nil, detail: false)
+        try require(try Data(contentsOf: v4).prefix(4) == Data([2, 100, 11, 4]), "return to prior flags")
+        try fm.removeItem(at: v4)
         try fm.removeItem(at: v3)
         try fm.removeItem(at: v2)
         try fm.createSymbolicLink(at: v2, withDestinationURL: sentinel)

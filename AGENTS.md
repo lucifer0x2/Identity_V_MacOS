@@ -30,14 +30,15 @@ Write project files, handoffs and technical notes in English.
 
 ## Current status — 2026-12-21
 
+- [Phase 4 Detail](docs/native-graphics.md#compare-detail-in-play) adds Detail Identity V.command. Toggle Detail in SUPER to compare texture contrast at Direct or 2×. Keep the panel open. The original Graphics profile remains separate. Validate motion, HUD and timing in play.
+- Graphics Identity V.command retains Anime4K 3D, AA and NNAO. Use View → MetalFX Upscaling for 2×. Depth alignment needs review. Graphics Preview.command and the [small local CNN](docs/native-neural.md) remain offline.
 - [Task 004 phase 3](docs/native-contact.md) now opens the distance-aware trial with SSAO Identity V.command. Toggle SSAO in SUPER through the launcher or IDV menu. Three-depth D3D11 checks passed. Game alignment, fade stability, HUD separation and timing remain open. Keep [SUPER Identity V.command](docs/native-super.md) for regular play.
 - [Native SDR trial](docs/native-render.md) uses a separate DXMT build derived from [Task 003](tasks/003-locked-finewine-handoff.md). Open Native Identity V.command for the trial. Both architectures, D3D11, live mode changes and relaunch to login passed. Keep the nightly active pending in-game checks. Import upstream changes only on explicit request.
 - [Task 002](tasks/002-loadingbay-handoff.md) reached training on the APFS working copy. The user reports working gameplay. Keep both the clone and the original 444 verified files.
-- The updated client reconnected after one timeout and quit from the Dock with status 0. See the log for latency, graphics and audio warnings. A full match and sustained FPS remain unverified.
 - The user approved A + C without Rosetta. Use native ARM64 Wine and FEX only. Preserve the supplied installer.
 - Build with `./build.sh` and verify with `./test.sh`. The local Git repository excludes the app, runtime, game, installers and logs. Keep IdentityV.app beside .identityv.
 - Use Finder or logged-in Terminal for real runs. The unchanged Task 003 package is separate from the Native SDR trial and still needs live verification. The development shell logged nodrv_CreateWindow on UI startup.
-- The original setup excluded ARM64 Windows. The verified 1.5.26.11 payload is deployed under .identityv/loadingbay. KosmicKrisp resolved a startup stall. The launcher update check matched. LoadingBayService reached RUNNING in Wine.
+- The verified 1.5.26.11 payload under .identityv/loadingbay uses KosmicKrisp. LoadingBayService reached RUNNING in Wine. See the log for setup and warnings.
 - Select Loading Bay → Play Identity V or use `./Run\ Identity\ V.command --client` for the working copy. Open Loading Bay or --loadingbay uses the launcher, which still stalls at AriaDownloader. Keep launcher status intact.
 - The outdated standalone client is retired. Keep its inactive prefix and desktop link under .identityv/retired-standalone-20261221 and preserve both installers. See docs/agents/LOG.md.
 

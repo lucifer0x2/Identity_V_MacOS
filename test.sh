@@ -13,11 +13,19 @@ swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
   Tests/{Core,NativeMenuTests,NativeRenderTests}.swift -o .build/core-tests
 .build/core-tests
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \
-  Tests/NativeMetal.swift -o .build/native-metal-tests
+  Tests/{NativeMetal,DetailTests,DetailPreview}.swift Tools/Neural/{Frames,ComparisonView}.swift -o .build/native-metal-tests
 .build/native-metal-tests
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \
   Tests/Contact.swift -o .build/contact-tests
 .build/contact-tests
+./Neural\ Preview.command --test
+if [[ -f .build/graphics/nnao_extras.zip ]]; then
+  ./Graphics\ Preview.command --test
+else
+  swiftc -warnings-as-errors -swift-version 5 -target arm64-apple-macosx26.0 -parse-as-library \
+    -typecheck Tools/Neural/{ComparisonView,Frames}.swift Tools/Graphics/*.swift
+  echo "SKIP pretrained GPU checks. Prepare the graphics models explicitly to run them."
+fi
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
   -typecheck Sources/{Local,Runtime}.swift Tools/Configure.swift
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \

@@ -41,7 +41,7 @@ struct Fixture {
       auto blob = compile(name, "ps_5_0");
       CHECK(dev->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, ps));
     };
-    pixel(contact ? "contactRed" : "red", &red);
+    pixel(getenv("IDV_GRAPHICS_FIXTURE") ? "graphicsRed" : contact ? "contactRed" : "red", &red);
     pixel(contact ? "contactBlue" : "blue", &blue);
     pixel("readZ", &readZ);
     pixel("composite", &composite);

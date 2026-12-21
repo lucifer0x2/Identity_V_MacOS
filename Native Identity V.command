@@ -16,13 +16,29 @@ elif [[ "${1:-}" = --flow ]]; then
 elif [[ "${1:-}" = --ssao ]]; then
     name=ssao-distance-trial
     shift
+elif [[ "${1:-}" = --graphics ]]; then
+    name=graphics-trial
+    shift
+elif [[ "${1:-}" = --detail ]]; then
+    name=detail-trial
+    shift
 fi
+graphics_trial=false
+if [[ "$name" = graphics-trial || "$name" = detail-trial ]]; then graphics_trial=true; fi
 trial="$PWD/.build/$name"
 identifier="local.identityv.$name"
 check_variant() {
-    local marker comparison contact
+    local marker comparison contact graphics
+    graphics="$(plutil -extract graphics.dxmt.nativeGraphics raw "$1/runtime.json" 2>/dev/null || true)"
+    if [[ "$name" = detail-trial ]]; then
+        [[ "$(plutil -extract graphics.dxmt.nativeDetail raw "$1/runtime.json")" = v1 ]] || return 1
+    fi
+    if "$graphics_trial"; then
+        [[ "$graphics" == v1 ]] || return 1
+    elif [[ -n "$graphics" ]]; then return 1
+    fi
     contact="$(plutil -extract graphics.dxmt.nativeSSAO raw "$1/runtime.json" 2>/dev/null || true)"
-    if [[ "$name" == ssao-distance-trial ]]; then
+    if [[ "$name" == ssao-distance-trial ]] || "$graphics_trial"; then
         [[ "$contact" == v1 ]] || return 1
     elif [[ -n "$contact" ]]; then return 1
     fi
@@ -32,7 +48,7 @@ check_variant() {
         [[ "$marker" == v1 && -z "$comparison" ]]
     elif [[ "$name" == super-trial ]]; then
         [[ -z "$marker" && "$comparison" == v2 ]]
-    elif [[ "$name" == flow-trial || "$name" == ssao-distance-trial ]]; then
+    elif [[ "$name" == flow-trial || "$name" == ssao-distance-trial ]] || "$graphics_trial"; then
         [[ "$marker" == flow && "$comparison" == v2 ]]
     else
         [[ -z "$marker" && -z "$comparison" ]]
@@ -62,6 +78,7 @@ if [[ "${1:-}" = --prepare ]]; then
     codesign --force --sign - "$app"
     if [[ "$name" == super-trial ]]; then python3 -I -B Tools/Render/clone-prefix.py; fi
     if [[ "$name" == ssao-distance-trial ]]; then python3 -I -B Tools/Render/clone-prefix.py --ssao; fi
+    if "$graphics_trial"; then python3 -I -B Tools/Render/clone-prefix.py "--${name%-trial}"; fi
 fi
 [[ "$(realpath "$launcher")" = "$launcher" && "$(realpath "$rt")" = "$rt" ]] || exit 1
 test "$(plutil -extract graphics.dxmt.nativeControl raw "$rt/runtime.json")" = v1
@@ -79,6 +96,12 @@ if [[ "${1:-}" = --check ]]; then exit 0; fi
 if [[ "${1:-}" = --prepare ]]; then
     if [[ "$name" == super-trial ]]; then exec "$launcher" --render off "$rt"; fi
     if [[ "$name" == ssao-distance-trial ]]; then exec "$launcher" --render super --strength 100 --full --no-ssao "$rt"; fi
+    if [[ "$name" == detail-trial ]]; then
+        exec "$launcher" --render super --strength 100 --full --no-anime --no-nnao --detail "$rt"
+    fi
+    if [[ "$name" == graphics-trial ]]; then
+        exec "$launcher" --render super --strength 100 --full --no-anime --no-nnao "$rt"
+    fi
     source_client="$PWD/.identityv/loadingbay/prefix/drive_c/IDV-Check"
     [[ "$(realpath "$source_client")" = "$source_client" ]] || exit 1
     [[ "$(realpath "$prefix/dosdevices/c:")" = "$prefix/drive_c" ]] || exit 1

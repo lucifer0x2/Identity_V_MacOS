@@ -9,6 +9,13 @@ extension CoreTests {
         try Data(#"{"graphics":{"dxmt":{"dllPath":"lib/dxmt","nativeControl":"v1"}}}"#.utf8)
             .write(to: manifest)
         let candidate = try Runtime(runtime.root)
+        try require(candidate.environment(bay, hud: false, sync: true)["DXMT_IDV_DEPTH"] == nil,
+                    "existing native trial has no depth tracing")
+        try Data(#"{"environment":{"DXMT_IDV_DEPTH":"v1"},"graphics":{"dxmt":{"dllPath":"lib/dxmt","nativeControl":"v1"}}}"#.utf8)
+            .write(to: manifest)
+        let trace = try Runtime(runtime.root).environment(bay, hud: false, sync: true)
+        try require(trace["DXMT_IDV_DEPTH"] == "v1" && trace["IDV_NATIVE_RENDER"] == nil,
+                    "depth candidate still requires a direct client launch")
         try require(candidate.environment(bay, hud: false, sync: true)["IDV_NATIVE_RENDER"] == nil,
                     "no implicit render control for probes")
         try reject("standalone control") { _ = try NativeRender(Local(root: bay.root), runtime: candidate) }
@@ -38,6 +45,55 @@ extension CoreTests {
         try reject("hard-linked control") { try control.select(.superMode) }
         try require(try Data(contentsOf: sentinel) == Data([77]), "sentinel intact")
         try fm.removeItem(at: file)
+        try reject("v1 strength") { try control.select(.on, strength: 25) }
+        try reject("v1 split") { try control.select(.on, split: true) }
+        try Data(#"{"graphics":{"dxmt":{"dllPath":"lib/dxmt","nativeControl":"v1","nativeComparison":"v2"}}}"#.utf8)
+            .write(to: manifest)
+        let modern = try NativeRender(bay, runtime: Runtime(runtime.root))
+        try require(modern.comparison, "additive v2 capability")
+        let v2 = bay.drive.appendingPathComponent("idv-render-v2.bin")
+        try require(try modern.current() == .off, "v2 defaults to OFF")
+        let mapped = try FileHandle(forUpdating: v2)
+        defer { try? mapped.close() }
+        let shared = mmap(nil, 16, PROT_READ, MAP_SHARED, mapped.fileDescriptor, 0)!
+        try require(shared != MAP_FAILED, "map extended control")
+        defer { munmap(shared, 16) }
+        try modern.select(.superMode, strength: 0, split: true)
+        try require(shared.load(as: UInt32.self) == 0x02010002, "v2 zero strength")
+        try modern.select(nil, strength: 100)
+        try require(shared.load(as: UInt32.self) == 0x02016402, "v2 strength preserves split")
+        try control.select(.on)
+        let reopened = try NativeRender(bay, runtime: Runtime(runtime.root)).settings()
+        try require(reopened.mode == .superMode && reopened.split && reopened.strength == 100,
+                    "independent of v1 and survives reopen")
+        for invalid in [-1, 101] {
+            try reject("invalid strength") { try modern.select(.on, strength: invalid) }
+        }
+        var now = UInt32(Date().timeIntervalSince1970)
+        let stamp = withUnsafeBytes(of: &now) { Array($0) }
+        try mapped.seek(toOffset: 4)
+        try mapped.write(contentsOf: Data(stamp + [2, 100, 1, 128, 64, 1, 180, 0]))
+        try modern.select(.off)
+        try require(try modern.settings().effective.contains("SUPER 100% right · MetalFX spatial 320×180"),
+                    "last effective report survives request change")
+        try mapped.seek(toOffset: 8)
+        try mapped.write(contentsOf: Data([0, 100, 0, 3]))
+        try require(try modern.settings().effective.contains("size mismatch"), "surface fallback")
+        try mapped.seek(toOffset: 4)
+        try mapped.write(contentsOf: Data(repeating: 0, count: 4))
+        try require(try modern.settings().effective.contains("Waiting"), "expired report")
+        for invalid: [UInt8] in [[3, 100, 1, 2], [2, 101, 0, 2], [2, 100, 2, 2], [2, 100, 1, 3]] {
+            try mapped.seek(toOffset: 0)
+            try mapped.write(contentsOf: Data(invalid))
+            try reject("invalid v2 request") { _ = try modern.settings() }
+            try modern.select(.off)
+        }
+        try require(try modern.current() == .off, "reset malformed v2")
+        try MainActor.assumeIsolated { try checkMenu(modern) }
+        try fm.removeItem(at: v2)
+        try fm.createSymbolicLink(at: v2, withDestinationURL: sentinel)
+        try reject("redirected v2") { try modern.select(.on) }
+        try fm.removeItem(at: v2)
         print("Native runtime gating, live mapped modes and file safety passed.")
     }
 }

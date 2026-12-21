@@ -9,7 +9,8 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet Gamepad/{main_windows,input_windo
 test -x IdentityV.app/Contents/Resources/gamepad.exe
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -typecheck Sources/*.swift
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
-  Sources/{Frames,Local,LoginLink,NativeRender,Runner,Runtime}.swift Tests/{Core,NativeRenderTests}.swift -o .build/core-tests
+  Sources/{Frames,Local,LoginLink,NativeMenu,NativeRender,Runner,Runtime}.swift \
+  Tests/{Core,NativeMenuTests,NativeRenderTests}.swift -o .build/core-tests
 .build/core-tests
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \
   Tests/NativeMetal.swift -o .build/native-metal-tests

@@ -45,6 +45,27 @@ Keep the launcher outside the render loop. Use the official installer, updater a
 - [CrossOver compatibility reports](https://www.codeweavers.com/compatibility/crossover/identity-v) and [ARM64 preview limitations](https://www.codeweavers.com/blog/mjohnson/2026/7/31/crossover-preview-the-right-to-bear-arm64-on-mac)
 - [Apple Metal performance measurements](https://developer.apple.com/documentation/xcode/monitoring-your-metal-apps-graphics-performance/)
 
+## Next session — Task 004, Native SUPER
+
+Start with the [Task 004 handoff](tasks/004-native-super-handoff.md) and the [Native SDR baseline](docs/native-render.md). The user saw little difference between ON and SUPER. Both modes reached DXMT. The measured difference of 4.55 levels on a 0–255 scale covers one login sidebar only. The goal is a visible improvement to character and environment detail in motion, with readable UI and stable frame delivery on the M3 Pro.
+
+### Implementation order
+
+1. **Investigate scene depth first.** Trace D3D11 depth attachments through DXMT in an isolated build. Verify the scene depth matches the color frame, camera and viewport across motion, resizing and MetalFX changes. Determine where HUD composition occurs. Record whether depth can be sampled safely and at what cost.
+2. **Improve the color path independently.** Add live strength from 0–100% and an OFF/effect split view using the same frame. Test adaptive sharpening, local contrast and color grading first. Evaluate FXAA and restrained bloom separately. Keep only changes that improve the matched comparison without halos, flicker, lost shadow detail or blurred text.
+3. **Use verified depth incrementally.** Start with a small screen-space contact shadow experiment using SSAO or GTAO. Evaluate depth of field and depth-based fog later. Assess reflections only if reliable view reconstruction, normals and surface selection are available. If depth is missing or ambiguous, keep SUPER on the color path and report why.
+4. **Defer neural rendering.** A separate experiment may evaluate an authorized model with Core ML, Metal and Neural Engine support, using matched offline inputs and measured latency. No model is selected. See [DLSS 5 feasibility](docs/dlss5-feasibility.md).
+
+### Target behavior and acceptance
+
+| Mode | Intended behavior |
+| --- | --- |
+| OFF | Original DXMT pixels, including after switching back. |
+| ON | Conservative color and detail enhancement with anti-aliasing if validated. |
+| SUPER | Stronger adjustable detail and contrast, with depth effects only when validated. |
+
+Preserve live switching through both launcher and CLI. Show the effective mode, scaling and fallback reason during comparison. Test dark and bright scenes, moving foliage, character edges and HUD text in training. Use the verification protocol above, targeting sustained 60 FPS when supported. Report any performance gap and pending user checks. Keep the nightly and the current trial available for rollback.
+
 ## Open decisions
 
 - Select the game profile from real frame intervals after compatibility is established.

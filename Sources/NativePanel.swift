@@ -2,25 +2,56 @@ import SwiftUI
 
 struct NativePanel: View {
     let control: NativeRender
-    @State private var mode = NativeMode.off
+    @State private var state = NativeSettings()
     @State private var failure: String?
+    @State private var menu: NativeMenu?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label("Native · SDR", systemImage: "slider.horizontal.3").fontWeight(.medium)
+                Label(control.comparison ? "Native · SDR v2" : "Native · SDR",
+                      systemImage: "slider.horizontal.3").fontWeight(.medium)
                 Spacer()
-                Picker("Native effects", selection: Binding(get: { mode }, set: choose)) {
+                Picker("Native effects", selection: Binding(get: { state.mode }, set: { choose($0) })) {
                     ForEach(NativeMode.allCases, id: \.self) { level in
                         Text(level.rawValue.uppercased()).tag(level)
                     }
                 }
                 .labelsHidden().pickerStyle(.segmented).frame(width: 245)
             }
-            Text(failure ?? "Live on matching SDR frames. ON adjusts tone. SUPER also sharpens detail.")
+            if control.comparison {
+                HStack(spacing: 12) {
+                    Slider(value: Binding(get: { Double(state.strength) },
+                                          set: { choose(nil, strength: Int($0)) }), in: 0...100, step: 1) {
+                        Text("Strength")
+                    }
+                    Text("\(state.strength)%").monospacedDigit().frame(width: 44, alignment: .trailing)
+                    Toggle("Split · OFF left", isOn: Binding(get: { state.split },
+                                                            set: { choose(nil, split: $0) }))
+                }
+            }
+            Text(failure ?? (control.comparison ? state.effective :
+                  "Live on matching SDR frames. ON adjusts tone. SUPER also sharpens detail."))
                 .font(.callout).foregroundStyle(failure == nil ? Color.secondary : .red)
         }
-        .onAppear(perform: refresh)
+        .onAppear {
+            refresh()
+            if control.comparison && menu == nil {
+                let shortcuts = NativeMenu(control: control)
+                shortcuts.install()
+                menu = shortcuts
+            }
+        }
+        .onDisappear {
+            menu?.remove()
+            menu = nil
+        }
+        .task {
+            while control.comparison && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(650))
+                if !Task.isCancelled { refresh() }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refresh()
         }
@@ -28,14 +59,14 @@ struct NativePanel: View {
 
     private func refresh() {
         do {
-            mode = try control.current()
+            state = try control.settings()
             failure = nil
         } catch { failure = error.localizedDescription }
     }
 
-    private func choose(_ next: NativeMode) {
+    private func choose(_ next: NativeMode?, strength: Int? = nil, split: Bool? = nil) {
         do {
-            try control.select(next)
+            try control.select(next, strength: strength, split: split)
             refresh()
         } catch { failure = error.localizedDescription }
     }

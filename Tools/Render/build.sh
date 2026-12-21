@@ -4,10 +4,12 @@ set -euo pipefail
 umask 077
 cd -P "$(dirname "$0")/../.."
 test "$(uname -m)" = arm64
-[[ $# = 1 ]] || { echo "Pass one completed Task 003 build directory." >&2; exit 2; }
+[[ $# = 1 || ( $# = 2 && ( "$2" = --depth || "$2" = --super ) ) ]] || {
+  echo "Pass one completed Task 003 build directory and optionally --depth or --super." >&2; exit 2
+}
 REPO="$(cd -P ../FineWine && pwd)"
 base="$(cd -P "${1:?Pass the completed FineWine build directory}" && pwd)"
-[[ "$base" = "$REPO"/build/idv.* && -f "$base/compile-resume.log" ]]
+[[ "$base" = "$REPO"/build/idv.* && -f "$base/compile-resume.log" ]] || exit 1
 . "$REPO/scripts/lib/sources-lock.sh"
 lock_load
 test "$LOCK_SHA256" = 9548c1c9b04bf1df363496ee1145bc27d6f57be870905da3eae80a24ce8f0713
@@ -25,6 +27,13 @@ mkdir "$work"/{home,tmp,cache}
 cp -cR "$base/dxmt-src" "$work/src"
 git -C "$work/src" apply "$PWD/Tools/Render/presenter.patch"
 cp Tools/Render/Native.{metal,hpp} "$work/src/src/dxmt/"
+if [[ "${2:-}" = --depth ]]; then
+  git -C "$work/src" apply "$PWD/Tools/Render/depth.patch"
+  cp Tools/Render/DepthTrace.hpp "$work/src/src/d3d11/"
+elif [[ "${2:-}" = --super ]]; then
+  git -C "$work/src" apply "$PWD/Tools/Render/comparison.patch"
+  cp Tools/Render/Comparison.{metal,hpp} "$work/src/src/dxmt/"
+fi
 tools="$base/tools"
 cd "$work"
 /usr/bin/env -i PATH="$base/llvm-mingw/bin:$tools/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -47,6 +56,15 @@ cmp "$dll" stage/aarch64-windows/d3d11.dll
 LC_ALL=C grep -aq 'IDV_NATIVE_RENDER' "$dll"
 plutil -insert graphics.dxmt.nativeControl -string v1 Runtime/runtime.json
 plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-native-v1 Runtime/runtime.json
+if [[ "${2:-}" = --depth ]]; then
+  LC_ALL=C grep -aq 'DXMT_IDV_DEPTH' "$dll"
+  plutil -insert environment -json '{"DXMT_IDV_DEPTH":"v1"}' Runtime/runtime.json
+  plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-depth-v1 Runtime/runtime.json
+elif [[ "${2:-}" = --super ]]; then
+  LC_ALL=C grep -aq 'IDV Comparison' "$dll"
+  plutil -insert graphics.dxmt.nativeComparison -string v2 Runtime/runtime.json
+  plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-super-v2 Runtime/runtime.json
+fi
 plutil -convert json Runtime/runtime.json
 python3 -I -B "$REPO/scripts/identityv/verify.py" Runtime
 echo "Native runtime: $work/Runtime"

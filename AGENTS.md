@@ -30,6 +30,7 @@ Write project files, handoffs and technical notes in English.
 
 ## Current status — 2026-12-21
 
+- [Task 004 phase 2](docs/native-super.md) uses SUPER Identity V.command with a private clone of [phase 1](docs/native-depth.md). Login and battle initialization reached. Keep the color path and full frame for play. Matched training visuals and sustained timings remain pending.
 - [Native SDR trial](docs/native-render.md) uses a separate DXMT build derived from [Task 003](tasks/003-locked-finewine-handoff.md). Open Native Identity V.command for the trial. Both architectures, D3D11, live mode changes and relaunch to login passed. Keep the nightly active pending in-game checks. Import upstream changes only on explicit request.
 - [Task 002](tasks/002-loadingbay-handoff.md) reached training on the APFS working copy. The user reports working gameplay. Keep both the clone and the original 444 verified files.
 - The updated client reconnected after one timeout and quit from the Dock with status 0. See the log for latency, graphics and audio warnings. A full match and sustained FPS remain unverified.

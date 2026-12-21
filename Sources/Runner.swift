@@ -103,7 +103,7 @@ struct Runner {
         var env = runtime.environment(local, hud: !probe && hud, sync: sync)
         if let path = rendererPath { env["DXMT_LOG_PATH"] = path }
         if native {
-            env["IDV_NATIVE_RENDER"] = "v1"
+            env["IDV_NATIVE_RENDER"] = runtime.nativeComparison ? "v2" : "v1"
             env["FINEWINE_METALFX_AUTO"] = "0"
             env["DXMT_LOG_LEVEL"] = "info"
         }

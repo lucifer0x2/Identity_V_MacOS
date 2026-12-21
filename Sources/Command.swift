@@ -2,17 +2,12 @@ import Foundation
 
 enum Command {
     static func run(_ args: [String]) -> Never {
-        let loadingBay = ["--check-loadingbay", "--loadingbay", "--client", "--render"].contains(args.first ?? "")
+        let loadingBay = ["--check-loadingbay", "--loadingbay", "--client", "--render", "--status"].contains(args.first ?? "")
         let local = Local(root: Local.current.root, loadingBay: loadingBay)
         do {
             switch args.first {
-            case "--render":
-                guard (2...3).contains(args.count), let mode = NativeMode(rawValue: args[1].lowercased()) else {
-                    throw Problem("Use --render off|on|super [runtime].")
-                }
-                let runtime = try Runtime(selected(local, Array(args.dropFirst())))
-                try NativeRender(local, runtime: runtime).select(mode)
-                print("Native SDR requested: \(mode.rawValue.uppercased())")
+            case "--render", "--status":
+                try render(local, args)
             case "--doctor":
                 try Runtime.checkArm64(Bundle.main.executableURL!)
                 print("ARM64 launcher")
@@ -53,6 +48,39 @@ enum Command {
             }
             exit(0)
         } catch { fail(error) }
+    }
+
+    private static func render(_ local: Local, _ args: [String]) throws {
+        let usage = Problem("Use --status or --render off|on|super [--strength 0-100] [--split|--full] [runtime].")
+        var rest = args.dropFirst()
+        var mode: NativeMode?
+        var strength: Int?
+        var split: Bool?
+        if args.first == "--render" {
+            guard let level = rest.popFirst(), let parsed = NativeMode(rawValue: level.lowercased()) else {
+                throw usage
+            }
+            mode = parsed
+            while let flag = rest.first, flag.hasPrefix("--") {
+                rest.removeFirst()
+                switch flag {
+                case "--strength" where strength == nil:
+                    guard let value = rest.popFirst(), let amount = Int(value) else { throw usage }
+                    strength = amount
+                case "--split", "--full":
+                    guard split == nil else { throw usage }
+                    split = flag == "--split"
+                default: throw usage
+                }
+            }
+        }
+        guard rest.count <= 1, rest.first?.hasPrefix("--") != true else { throw usage }
+        let runtime = try Runtime(selected(local, ["--render"] + rest))
+        let control = try NativeRender(local, runtime: runtime)
+        if let mode { try control.select(mode, strength: strength, split: split) }
+        let state = try control.settings()
+        print("Native SDR requested: " + (control.comparison ? state.summary : state.mode.rawValue.uppercased()))
+        if control.comparison { print(state.effective) }
     }
 
     private static func selected(_ local: Local, _ args: [String]) -> URL {

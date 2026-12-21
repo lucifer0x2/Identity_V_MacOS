@@ -91,7 +91,7 @@ Run each step only after the previous one succeeds. The ARM64 Python 3.10+ reade
 
 ## Standalone installation
 
-The previous standalone game directory and saved selection were removed. The separate prefix and verified installer remain. Returning to standalone requires restoring a backup or reinstalling and updating the game. The instructions below describe a fresh installation.
+The outdated standalone game and saved selection were removed. The old Wine prefix and desktop shortcut are archived separately. The verified installer remains available. The archive contains no playable game. The instructions below describe a fresh installation.
 
 The [NetEase international x86 installer](https://h55na.gdl.easebar.com/identityv_setup_neox2_oversea_release_240912.exe) is listed in [WinGet 2.0.0.1](https://github.com/microsoft/winget-pkgs/blob/master/manifests/n/NetEase/IdentityV/2.0.0.1/NetEase.IdentityV.installer.yaml). Keep it at `.identityv/installers/identityv_setup_neox2_oversea_release_240912.exe`. The launcher checks the PE type and pinned SHA-256. Windows Authenticode trust remains unverified. This September 2024 package needs the official updater. [NetEase requires an engine update](https://www.identityvgame.com/en/news/announcement/20260205/35288_1285646.html).
 
@@ -107,12 +107,12 @@ The installer is interactive. Choose a new folder under C: and review any agreem
 ## First launch
 
 1. Keep `IdentityV.app` and `Identity_V_setup.exe` together in this writable project directory. Open the app in Finder.
-2. Skip this step on the target Mac. On a fresh setup, **Download** fetches the [standalone FineWine nightly from 19 December 2026](https://github.com/stoicswe/FineWine/releases/tag/nightly_26.3.0.20261219_79610e8804d4e29feabb5f0e8041687a3e146a32). The launcher checks origin, size and SHA-256 against the pinned release and GitHub metadata. For a trusted local copy, choose the standalone FineWine.app. The patcher edition is incompatible.
+2. Select **Choose…** to use a trusted local ARM64 app bundle or runtime folder. The default layout is `.identityv/FineWine.app/Contents/Resources/Runtime`. The launcher has no runtime download or update service. Check the origin of any existing bundle before use. The game updater is independent.
 3. **Run checks** starts Wine with the dedicated prefix. It runs four tests, checking guest execution and hardware Direct3D 11 device creation separately for x86 and x64. A successful device test does not identify the active renderer or prove that the game works. Review **Logs** if the checks fail. No checks alter system security settings.
 4. **Install game** offers the standalone package when present and the original LoadingBay package for diagnostics. Both paths verify the selected installer and run all four guest checks. LoadingBay requests an [Inno Setup log](https://jrsoftware.org/inno-setup/documentation/topic_setupcmdline.htm) in the prefix's Windows TEMP directory. Wine can access your Mac files.
 5. Use **Choose .exe…** to select the installed official launcher under `.identityv/prefix/drive_c`. **Play** repeats the four checks and starts the selected launcher in its own directory. Follow the normal update and account login flow. When the default Z: mapping exists, the wrapper requests DXMT logs in a separate `.identityv/logs/*.dxmt` folder for each launch. Check for the game's own executable name. An empty folder or a launcher log cannot confirm the game's renderer.
 
-Before starting Wine, the launcher requires successful macOS code signature checks on the enclosing app, loader and server. If verification fails, stop and keep the diagnostic message. Do not disable system protections or re-sign the downloaded files. The launcher uses the [runtime manifest](https://github.com/stoicswe/FineWine/blob/main/docs/finewine-runtime-format.md) to set WINEDLLPATH for DXMT and disables Wine's menu builder. Quit all game and Wine processes in this prefix before changing runtimes or MSync.
+Before starting Wine, the launcher requires successful macOS code signature checks on the enclosing app, loader and server. If verification fails, stop and keep the diagnostic message. Do not disable system protections or re-sign the downloaded files. The launcher uses the local `runtime.json` manifest to set WINEDLLPATH for DXMT and disables Wine's menu builder. Quit all game and Wine processes in this prefix before changing runtimes or MSync.
 
 ## Build and checks
 
@@ -124,7 +124,7 @@ Requirements are macOS 26 on Apple Silicon, Swift command line tools and a nativ
 IdentityV.app/Contents/MacOS/IdentityV --doctor
 ```
 
-The test suite uses temporary files and an ARM64 test double for Wine. The doctor command only reads files. It returns an error until a valid runtime is present. The app is locally ad-hoc signed. Optional terminal operations are `--download`, `--check [runtime-path]` and `--analyze <log-file>`. Only run checks on a runtime you trust.
+The test suite uses temporary files and an ARM64 test double for Wine. The doctor command only reads files. It returns an error until a valid runtime is present. The app is locally ad-hoc signed. Optional terminal operations are `--check [runtime-path]` and `--analyze <log-file>`. Only run checks on a runtime you trust.
 
 ## Performance
 

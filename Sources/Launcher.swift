@@ -27,7 +27,6 @@ struct LauncherView: View {
     @State private var game = (try? Local.current.game().lastPathComponent) ?? "Choose after installation"
     @State private var confirmInstall = false
     @State private var confirmStandalone = false
-    @State private var confirmDownload = false
 
     private var runtimeURL: URL {
         runtimePath.isEmpty ? local.runtime : URL(fileURLWithPath: runtimePath)
@@ -63,10 +62,8 @@ struct LauncherView: View {
                             : "Using the original standalone installation."
                     }
                 HStack {
-                    label("Runtime", hasRuntime ? "FineWine selected" : "Standalone runtime required")
+                    label("Runtime", hasRuntime ? "Local runtime selected" : "Choose a local runtime")
                     Spacer()
-                    Button("Download") { confirmDownload = true }
-                        .disabled(FileManager.default.fileExists(atPath: local.runtime.path))
                     Button("Choose…") { chooseRuntime() }
                 }
                 HStack {
@@ -111,12 +108,6 @@ struct LauncherView: View {
         }
         .padding(24).frame(width: 600)
         .modifier(LoginPrompt(busy: $busy, failed: $failed, message: $message))
-        .alert("Download standalone FineWine?", isPresented: $confirmDownload) {
-            Button("Download") { download() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Third-party nightly build dated 19 Dec 2026 from stoicswe/FineWine on GitHub. The ZIP is checked against the release digest. Run checks separately to execute it.")
-        }
         .alert("Run the supplied Windows installer?", isPresented: $confirmInstall) {
             Button("Run installer") { start(.install) }
             Button("Cancel", role: .cancel) {}
@@ -173,20 +164,6 @@ struct LauncherView: View {
             message = try Frames(log: String(contentsOf: url, encoding: .utf8)).summary
             failed = false
         } catch { failure(error) }
-    }
-
-    private func download() {
-        failed = false
-        busy = true
-        message = "Downloading and verifying FineWine…"
-        Task {
-            defer { busy = false }
-            do {
-                try await Release.acquire(local)
-                runtimePath = ""
-                message = "Standalone runtime ready for checks."
-            } catch { failure(error) }
-        }
     }
 
     private func start(_ action: Runner.Action) {

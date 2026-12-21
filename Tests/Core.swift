@@ -37,7 +37,6 @@ struct CoreTests {
         try local.prepare()
         try checkPE(local)
         try checkRuntime(local)
-        try checkReleases()
         try checkFrames()
         let link = "loadingbay://mygame?code=demo&state=test"
         try require(LoginLink(URL(string: link)!) != nil, "official login route")
@@ -45,7 +44,7 @@ struct CoreTests {
                     "loadingbay://other?code=x&state=x", "loadingbay://mygame?code=&state=x"] {
             try require(LoginLink(URL(string: bad)!) == nil, "invalid login link")
         }
-        print("Local storage, runtime validation, release selection and frame analysis passed.")
+        print("Local storage, runtime validation and frame analysis passed.")
     }
 
     static func checkPE(_ local: Local) throws {
@@ -189,22 +188,6 @@ struct CoreTests {
         print("Process and exit handling passed with a native test double")
         try fm.removeItem(at: fex.appendingPathComponent("xtajit.dll"))
         try reject("missing 32-bit translator") { _ = try Runtime(folder) }
-    }
-
-    static func checkReleases() throws {
-        let hash = Release.archiveDigest
-        func asset(_ name: String, _ digest: String? = nil, _ host: String = "github.com") -> Release.Asset {
-            let path = "https://\(host)/\(Release.repo)/releases/download/\(Release.tag)/\(name)"
-            return .init(name: name, digest: digest, browser_download_url: URL(string: path)!, size: 1000)
-        }
-        let file = asset("FineWine-beta.zip", hash)
-        let valid = Release(tag_name: Release.tag, assets: [file, asset("finewine-patcher-beta.zip", hash)])
-        try require(try valid.standalone().name == file.name, "standalone selected")
-        for files in [[file, file], [asset(file.name)], [asset(file.name, hash, "example.org")],
-                      [asset(file.name, "sha256:" + String(repeating: "a", count: 64))],
-                      [asset("FineWine-patcher-123.zip", hash)]] {
-            try reject("unsafe download") { _ = try Release(tag_name: Release.tag, assets: files).standalone() }
-        }
     }
 
     static func checkFrames() throws {

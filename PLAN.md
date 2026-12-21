@@ -20,12 +20,13 @@ The target is an M3 Pro MacBook Pro with 11 CPU cores, 14 GPU cores, 18 GB of un
 
 ### LoadingBay
 
-[Task 002](tasks/002-loadingbay-handoff.md) reached Loading Bay login in a separate prefix with KosmicKrisp. All 444 verified files are in the expected C: directory. Loading Bay still shows Install and stalls at AriaDownloader. The official manifest's startup executable completed the update on an APFS clone. The user reported working gameplay and the logs show training activity. Verify a fresh launch from the packaged app, a full match, input, audio and sustained performance separately. The prior standalone installation was removed before the request changed. Keep the game, installers and prefixes intact.
+[Task 002](tasks/002-loadingbay-handoff.md) reached Loading Bay login in a separate prefix with KosmicKrisp. All 444 verified files are in the expected C: directory. Loading Bay still shows Install and stalls at AriaDownloader. The official manifest's startup executable completed the update on an APFS clone. The user reported working gameplay and the logs show training activity. Verify a fresh launch from the packaged app, a full match, input, audio and sustained performance separately. The obsolete standalone client was removed and its prefix archived. Preserve both installers, the archive and both Loading Bay copies.
 
 ### Implementation
 
-- Use the [standalone FineWine runtime](https://github.com/stoicswe/FineWine/blob/main/finewine-app/README.md) as the first candidate for macOS 26. Require ARM64 Wine and wineserver, the two FEX modules and DXMT. Fail closed on missing prerequisites.
-- Create Swift modules under Sources for local configuration, validation, runtime acquisition, launching, performance analysis and UI. Build the app with build.sh and include two Go Windows probes. Keep tests under Tests and local setup instructions in README.md.
+- Use a trusted local ARM64 Wine runtime with FEX and DXMT. Keep runtime acquisition outside the launcher. Only consider updates from the original project when the user explicitly requests them.
+- Build the separate Identity V profile in the local FineWine fork with locked inputs and KosmicKrisp. Check both FEX paths, game video, audio, controller input, training and relaunch before replacing the nightly. Keep rollback available.
+- Create Swift modules under Sources for local configuration, validation, launching, performance analysis and UI. Build the app with build.sh and include two Go Windows probes. Keep tests under Tests and local setup instructions in README.md.
 
 Keep the launcher outside the render loop. Use the official installer, updater and login flow. Do not modify the client or bypass integrity checks. Keep a separate runtime configuration per candidate and retain the last verified settings for rollback.
 

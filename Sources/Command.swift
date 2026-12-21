@@ -38,17 +38,11 @@ enum Command {
                                     hud: (action == .play || action == .client) && prefs.bool(forKey: "hud"),
                                     sync: action == .check || (prefs.object(forKey: "sync") as? Bool ?? true))
                 print(try runner.perform(action))
-            case "--download":
-                Task.detached {
-                    do { try await Release.acquire(local); print("Runtime downloaded"); exit(0) }
-                    catch { fail(error) }
-                }
-                dispatchMain()
             case "--analyze":
                 guard args.count == 2 else { throw Problem("Supply a Metal HUD log file.") }
                 print(try Frames(log: String(contentsOfFile: args[1], encoding: .utf8)).summary)
             default:
-                throw Problem("Use --doctor, --check, --install-standalone, --play, --check-loadingbay, --loadingbay, --client, --download or --analyze <file>.")
+                throw Problem("Use --doctor, --check, --install-standalone, --play, --check-loadingbay, --loadingbay, --client or --analyze <file>.")
             }
             exit(0)
         } catch { fail(error) }

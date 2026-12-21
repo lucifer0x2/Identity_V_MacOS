@@ -7,6 +7,7 @@ struct Runtime {
     let dxmt: URL
     let nativeControl: Bool
     let nativeComparison: Bool
+    let nativeSSAO: Bool
     let defaults: [String: String]
 
     static func locate(in selected: URL) -> URL {
@@ -55,6 +56,8 @@ struct Runtime {
         dxmt = folder.appendingPathComponent(path).resolvingSymlinksInPath()
         nativeControl = graphics["dxmt"]?["nativeControl"] as? String == "v1"
         nativeComparison = nativeControl && graphics["dxmt"]?["nativeComparison"] as? String == "v2"
+        nativeSSAO = nativeComparison && defaults["DXMT_IDV_DEPTH"] == "flow"
+            && graphics["dxmt"]?["nativeSSAO"] as? String == "v1"
         func requireModule(_ file: URL) throws {
             let resolved = file.resolvingSymlinksInPath()
             guard resolved.path.hasPrefix(folder.path + "/"),

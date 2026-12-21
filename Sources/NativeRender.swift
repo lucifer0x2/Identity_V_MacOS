@@ -16,24 +16,38 @@ struct NativeSettings {
     var mode = NativeMode.off
     var strength = 100
     var split = false
+    var ssao = false
+    private var contactResult: String?
+    var contactReport: String {
+        if !ssao { return "SSAO · Off" }
+        if mode != .superMode || strength == 0 { return "SSAO · Needs SUPER and strength above 0%" }
+        return contactResult ?? "SSAO · Waiting for frames"
+    }
     var effective = "Waiting for frames · Check the client log if this persists."
 
     var summary: String {
         "\(mode.rawValue.uppercased()) \(strength)% · \(split ? "OFF left" : "Full frame")"
     }
 
-    mutating func readReport(_ bytes: [UInt8]) {
+    mutating func readReport(_ bytes: [UInt8], contact: Bool) {
         let seconds = bytes[4..<8].withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }
         let age = Date().timeIntervalSince1970 - Double(seconds)
         let reasons = ["", "HDR", "MSAA", "size mismatch", "format", "invalid control", "zero strength"]
         let reason = Int(bytes[11] & 127)
         guard (-1...3).contains(age), bytes[8] <= 2, bytes[9] <= 100,
-              bytes[10] <= 1, reason < reasons.count else { return }
+              bytes[10] <= (contact ? 5 : 1), reason < reasons.count else { return }
         let width = Int(bytes[12]) + 256 * Int(bytes[13])
         let height = Int(bytes[14]) + 256 * Int(bytes[15])
         let scale = bytes[11] >= 128 ? "MetalFX spatial" : "Direct"
         let mode = NativeMode.allCases[Int(bytes[8])].rawValue.uppercased()
-        let effect = bytes[8] == 0 ? "OFF" : "\(mode) \(bytes[9])%\(bytes[10] == 1 ? " right" : "")"
+        let effect = bytes[8] == 0 ? "OFF" : "\(mode) \(bytes[9])%\(bytes[10] & 1 == 1 ? " right" : "")"
+        if contact {
+            switch bytes[10] & 6 {
+            case 2: contactResult = "SSAO · Active"
+            case 4: contactResult = "SSAO · No matching depth"
+            default: contactResult = reason == 0 ? nil : "SSAO · Bypassed"
+            }
+        }
         effective = "Active · \(effect) · \(scale) \(width)×\(height)"
         if reason != 0 { effective += " · " + reasons[reason] }
     }
@@ -42,6 +56,8 @@ struct NativeSettings {
 struct NativeRender {
     let local: Local
     let comparison: Bool
+    let contact: Bool
+    let depthNotice: String?
 
     init(_ local: Local, runtime: Runtime) throws {
         guard local.loadingBay, runtime.nativeControl else {
@@ -49,30 +65,35 @@ struct NativeRender {
         }
         self.local = local
         comparison = runtime.nativeComparison
+        contact = runtime.nativeSSAO
+        depthNotice = !contact && comparison && runtime.defaults["DXMT_IDV_DEPTH"] == "flow"
+            ? "Color only · Depth unverified" : nil
     }
 
     func current() throws -> NativeMode {
         try settings().mode
     }
 
-    func select(_ mode: NativeMode?, strength: Int? = nil, split: Bool? = nil) throws {
+    func select(_ mode: NativeMode?, strength: Int? = nil, split: Bool? = nil, ssao: Bool? = nil) throws {
+        guard contact || ssao == nil else { throw Problem("Use the SSAO trial for contact shadows.") }
         guard comparison || (strength == nil && split == nil) else {
             throw Problem("Strength and split view require the SUPER v2 trial.")
         }
         guard (0...100).contains(strength ?? 100) else { throw Problem("Use a strength from 0 to 100.") }
-        _ = try access(mode, strength, split)
+        _ = try access(mode, strength, split, ssao)
     }
 
-    func settings() throws -> NativeSettings { try access(nil, nil, nil) }
+    func settings() throws -> NativeSettings { try access(nil, nil, nil, nil) }
 
     // Serialize host edits. DXMT reads one aligned request and owns the report area.
-    private func access(_ requested: NativeMode?, _ strength: Int?, _ split: Bool?) throws -> NativeSettings {
+    private func access(_ requested: NativeMode?, _ strength: Int?, _ split: Bool?, _ ssao: Bool?) throws -> NativeSettings {
         let mapping = local.prefix.appendingPathComponent("dosdevices/c:")
         guard local.drive.resolvingSymlinksInPath().path == local.drive.path,
               mapping.resolvingSymlinksInPath().path == local.drive.path else {
             throw Problem("Run checks to prepare the private C: drive first.")
         }
-        let file = local.drive.appendingPathComponent(comparison ? "idv-render-v2.bin" : "idv-render-v1.bin")
+        let version: UInt8 = contact ? 3 : (comparison ? 2 : 1)
+        let file = local.drive.appendingPathComponent("idv-render-v\(version).bin")
         let size = comparison ? 16 : 1
         let flags = O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK
         var fd = open(file.path, flags | O_CREAT | O_EXCL, 0o600)
@@ -90,26 +111,28 @@ struct NativeRender {
         var bytes = [UInt8](repeating: 0, count: size)
         if !created {
             guard pread(fd, &bytes, size, 0) == size else { throw Problem("Cannot read render settings.") }
-            if comparison && bytes[3] == 2 && bytes[2] <= 1 && bytes[1] <= 100 && bytes[0] <= 2 {
+            if comparison && bytes[3] == version && bytes[2] <= (contact ? 3 : 1) && bytes[1] <= 100 && bytes[0] <= 2 {
                 state.mode = NativeMode.allCases[Int(bytes[0])]
                 state.strength = Int(bytes[1])
-                state.split = bytes[2] == 1
-                state.readReport(bytes)
+                state.split = bytes[2] & 1 == 1
+                state.ssao = bytes[2] & 2 == 2
+                state.readReport(bytes, contact: contact)
             } else if !comparison, let mode = NativeMode.allCases.first(where: { $0.byte == bytes[0] }) {
                 state.mode = mode
             } else if requested != .off {
                 throw Problem("Invalid render mode. Select OFF to reset it.")
             }
         }
-        if created || requested != nil || strength != nil || split != nil {
+        if created || requested != nil || strength != nil || split != nil || ssao != nil {
             state.mode = requested ?? state.mode
             state.strength = strength ?? state.strength
             state.split = split ?? state.split
+            state.ssao = ssao ?? state.ssao
             if comparison {
                 bytes[0] = state.mode.byte - 48
                 bytes[1] = UInt8(state.strength)
-                bytes[2] = state.split ? 1 : 0
-                bytes[3] = 2
+                bytes[2] = (state.split ? 1 : 0) | (state.ssao ? 2 : 0)
+                bytes[3] = version
             } else { bytes[0] = state.mode.byte }
             let count = created ? size : (comparison ? 4 : 1)
             guard pwrite(fd, bytes, count, 0) == count else {

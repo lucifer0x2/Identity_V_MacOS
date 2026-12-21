@@ -37,6 +37,8 @@ The profile requests FineWine's bundled KosmicKrisp Vulkan driver. The first des
 
 For the [Task 004 color comparison](docs/native-super.md), open **SUPER Identity V.command**. This separate profile started with a clone of the phase 1 training data. Choose **Play Identity V**. Use **Strength** for 0–100% and leave **Split · OFF left** unchecked for a full picture. The launcher reports the latest mode, scaling and fallback. Quit the game before changing profiles.
 
+Open **SSAO Identity V.command** to [try experimental contact shadows](docs/native-contact.md). Keep the launcher open, choose **Play Identity V** and use **SUPER** with nonzero strength. Toggle **SSAO** in the launcher or the **IDV** menu. The separate flow trial remains available for tracing. Keep using SUPER Identity V.command for regular play.
+
 With the regular game closed, open **Native Identity V.command** in Finder and choose **Play Identity V**. Switch back to the launcher with Command-Tab to change **Native · SDR** during play. OFF passes through the original DXMT presentation. ON blends a filmic curve into the image. SUPER increases that blend and adds local sharpening. The setting survives restart. Switch to OFF for the original colors. Quit the trial before opening the regular **IdentityV.app** to return to the nightly and its own game copy.
 
 The same live control is available in Terminal. Each command targets the prepared trial only.

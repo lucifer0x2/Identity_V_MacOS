@@ -43,6 +43,12 @@ def inspect(header, rows):
     clears, direct, counts = {}, {}, Counter()
     last_write = -1
     for i, row in enumerate(rows):
+        if "op" in row:
+            if header.get("flow") != "1" or row["op"] not in ("reset", "copy", "resolve"):
+                return "incomplete", Counter()
+            if row["rt"] == header["bb"] and last_write >= 0:
+                counts["later-color"] += 1
+            continue
         key = row["z"], row["view"]
         if "clear" in row:
             clears[key] = row["clear"]

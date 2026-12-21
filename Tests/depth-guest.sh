@@ -7,6 +7,8 @@ if [[ "${1:-}" == --guest && "$0" == */DepthFixture.app/Contents/Resources/guest
     root="$(cd ../../.. && pwd)"
     trial="$root/.build/depth-trial"
     if [[ -f comparison ]]; then trial="$root/.build/super-trial"; fi
+    if [[ -f flow ]]; then trial="$root/.build/flow-trial"; fi
+    if [[ -f ssao ]]; then trial="$root/.build/ssao-distance-trial"; fi
     rt="$trial/Runtime"
     export HOME="$trial/home" TMPDIR="$trial/tmp/"
     export WINEPREFIX="$trial/.identityv/loadingbay/prefix"
@@ -14,9 +16,24 @@ if [[ "${1:-}" == --guest && "$0" == */DepthFixture.app/Contents/Resources/guest
     export DYLD_FALLBACK_LIBRARY_PATH="$rt/lib:/usr/lib" WINEDEBUG=fixme-all
     export FINEWINE_VULKAN_DRIVER=kosmickrisp WINEDLLOVERRIDES='winemenubuilder.exe=d;winedbg.exe=d'
     export IDV_NATIVE_RENDER=v1 FINEWINE_METALFX_AUTO=0 DXMT_LOG_LEVEL=info
-    if [[ -f comparison ]]; then
-        "$WINELOADER" "$PWD/depth.exe" > legacy.log 2>&1
-        grep -q 'IDV Native:' legacy.log
+    if [[ -f ssao ]]; then
+        # Match the probe server that can still be idle just after --prepare.
+        export WINEMSYNC=1 IDV_NATIVE_RENDER=v3 DXMT_IDV_DEPTH=flow IDV_FLOW_FIXTURE=1 IDV_SSAO_FIXTURE=1
+        export DXMT_METALFX_SPATIAL_SWAPCHAIN="$(cat ssao)"
+        "$WINELOADER" "$PWD/depth.exe" > contact.log 2>&1
+        touch passed
+        exit
+    fi
+    if [[ -f comparison || -f flow ]]; then
+        if [[ -f flow ]]; then
+            export IDV_FLOW_FIXTURE=1 IDV_NATIVE_RENDER=v2
+            "$WINELOADER" "$PWD/depth.exe" > disabled.log 2>&1
+            if grep -q 'IDV Depth' disabled.log; then exit 1; fi
+            export DXMT_IDV_DEPTH=flow
+        else
+            "$WINELOADER" "$PWD/depth.exe" > legacy.log 2>&1
+            grep -q 'IDV Native:' legacy.log
+        fi
         export IDV_NATIVE_RENDER=v2 IDV_COMPARE_LOOP=1 DXMT_METALFX_SPATIAL_SWAPCHAIN=0
         "$WINELOADER" "$PWD/depth.exe" > normal.log 2>&1
         unset IDV_COMPARE_LOOP
@@ -36,18 +53,26 @@ if [[ "${1:-}" == --guest && "$0" == */DepthFixture.app/Contents/Resources/guest
     exit
 fi
 cd -P "$(dirname "$0")/.."
-[[ "$(uname -m)" == arm64 && ( $# == 1 || ( $# == 2 && "$2" == --super ) ) ]] || exit 1
+[[ "$(uname -m)" == arm64 && ( $# == 1 || ( $# == 2 && ( "$2" == --super || "$2" == --flow || "$2" == --ssao ) ) ) ]] || exit 1
 base="$(cd -P "$1" && pwd)"
 [[ "$base" == "$(cd -P ../FineWine && pwd)"/build/idv.* && -f "$base/compile-resume.log" ]] || exit 1
 trial="$PWD/.build/depth-trial"
+control=idv-render-v1.bin
 if [[ "${2:-}" == --super ]]; then trial="$PWD/.build/super-trial"; fi
-[[ "$(realpath "$trial")" == "$trial" && -f "$trial/.identityv/loadingbay/prefix/drive_c/idv-render-v1.bin" ]] || exit 1
+if [[ "${2:-}" == --flow ]]; then trial="$PWD/.build/flow-trial"; control=idv-render-v2.bin; fi
+if [[ "${2:-}" == --ssao ]]; then trial="$PWD/.build/ssao-distance-trial"; control=idv-render-v3.bin; fi
+[[ "$(realpath "$trial")" == "$trial" && -f "$trial/.identityv/loadingbay/prefix/drive_c/$control" ]] || exit 1
 if /usr/sbin/lsof -nP -t +D "$trial/.identityv/loadingbay/prefix" >/dev/null; then
     echo "Close the trial client and gamepad before running the fixture." >&2
     exit 1
 fi
-if [[ "${2:-}" == --super ]]; then
+if [[ "${2:-}" == --ssao ]]; then
+    test "$(plutil -extract graphics.dxmt.nativeSSAO raw "$trial/Runtime/runtime.json")" = v1
+elif [[ "${2:-}" == --super || "${2:-}" == --flow ]]; then
     test "$(plutil -extract graphics.dxmt.nativeComparison raw "$trial/Runtime/runtime.json")" = v2
+    if [[ "$2" == --flow ]]; then
+        test "$(plutil -extract environment.DXMT_IDV_DEPTH raw "$trial/Runtime/runtime.json")" = flow
+    fi
 else
     test "$(plutil -extract environment.DXMT_IDV_DEPTH raw "$trial/Runtime/runtime.json")" = v1
 fi
@@ -76,9 +101,40 @@ plutil -insert CFBundleIdentifier -string local.identityv.depth-fixture "$app/Co
 plutil -insert CFBundleExecutable -string run "$app/Contents/Info.plist"
 plutil -insert CFBundlePackageType -string APPL "$app/Contents/Info.plist"
 codesign --force --sign - "$app"
-if [[ "${2:-}" == --super ]]; then
-    touch "$work/comparison"
-    launcher=(./Native\ Identity\ V.command --super)
+if [[ "${2:-}" == --ssao ]]; then
+    echo "${IDV_TEST_SPATIAL:-0}" > "$work/ssao"
+    launcher=(./Native\ Identity\ V.command --ssao)
+    "${launcher[@]}" --render super --strength 100 --full --no-ssao
+    open -W -n -g "$app" --stderr "$work/app.log" &
+    pid=$!
+    advance_contact_test() {
+        local label=$1
+        shift
+        for ((i=0; i<400; ++i)); do
+            if grep -q "ready $label" "$work/contact.log" 2>/dev/null; then break; fi
+            kill -0 "$pid" || break
+            sleep .1
+        done
+        grep -q "ready $label" "$work/contact.log"
+        "${launcher[@]}" --render "$@"
+        touch "$work/$label"
+    }
+    advance_contact_test enable super --ssao
+    advance_contact_test split super --split
+    advance_contact_test zero super --strength 0
+    advance_contact_test basic on --strength 100
+    advance_contact_test disable super --full --no-ssao
+    wait "$pid"
+    test -f "$work/passed"
+    grep -q 'SSAO guest OK' "$work/contact.log"
+    grep -q 'SSAO=active' "$work/contact.log"
+    grep -q 'SSAO=no-match' "$work/contact.log"
+    echo "SSAO live toggles, split, HUD, reverse depth bypass, resize and pixel checks passed"
+    exit
+fi
+if [[ "${2:-}" == --super || "${2:-}" == --flow ]]; then
+    if [[ "$2" == --flow ]]; then touch "$work/flow"; else touch "$work/comparison"; fi
+    launcher=(./Native\ Identity\ V.command "$2")
     "${launcher[@]}" --render off --strength 100 --full
     open -W -n -g "$app" --stderr "$work/app.log" &
     pid=$!
@@ -101,7 +157,19 @@ if [[ "${2:-}" == --super ]]; then
     grep -q 'OFF 0% split=0 160x90 direct reason=zero' "$work/normal.log"
     grep -q 'SUPER 85% split=1 320x180 MetalFX' "$work/spatial.log"
     "${launcher[@]}" --render off --strength 100 --full
-    echo "Legacy, live changes, zero, resize and spatial comparison passed"
+    if [[ "$2" == --flow ]]; then
+        for mode in normal spatial; do
+            python3 -B Tools/Render/flow.py "$work/$mode.log" > "$work/$mode.txt"
+            grep -Eq 'f=1 .*reads=0(,[0-9]+){18}$' "$work/$mode.log"
+            grep -q 'f=1 .*forward .*copy.*sample.*depth-input=1 later=1' "$work/$mode.txt"
+            grep -q 'f=3 .*reverse .*copy.*sample.*later=1' "$work/$mode.txt"
+            grep -q 'f=4 .*no-route' "$work/$mode.txt"
+            grep -q 'f=5 160x90.*forward .*copy.*sample.*later=1' "$work/$mode.txt"
+        done
+        grep -q 'f=5 160x90->320x180' "$work/spatial.txt"
+        .build/contact-tests "$work/contact.bin"
+    fi
+    echo "Live changes, zero, resize and spatial comparison passed for $2"
     exit
 fi
 open -W -n -g "$app" --stderr "$work/app.log"

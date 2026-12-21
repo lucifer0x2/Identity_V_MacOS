@@ -47,6 +47,12 @@ final class NativeMenu: NSObject, NSMenuDelegate {
             let split = menu.addItem(withTitle: "Split · OFF left", action: #selector(toggleSplit), keyEquivalent: "")
             split.target = self
             split.state = state.split ? .on : .off
+            if control.contact {
+                let contact = menu.addItem(withTitle: "SSAO", action: #selector(toggleSSAO), keyEquivalent: "")
+                contact.target = self
+                contact.state = state.ssao ? .on : .off
+                note(state.contactReport, in: menu)
+            }
             note(state.effective, in: menu)
         } catch {
             note(error.localizedDescription, in: menu)
@@ -64,6 +70,10 @@ final class NativeMenu: NSObject, NSMenuDelegate {
 
     @objc private func toggleSplit() {
         apply { try control.select(nil, split: !control.settings().split) }
+    }
+
+    @objc private func toggleSSAO() {
+        apply { try control.select(nil, ssao: !control.settings().ssao) }
     }
 
     private func apply(_ action: () throws -> Void) {

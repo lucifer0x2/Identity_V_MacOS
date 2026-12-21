@@ -10,17 +10,30 @@ if [[ "${1:-}" = --depth ]]; then
 elif [[ "${1:-}" = --super ]]; then
     name=super-trial
     shift
+elif [[ "${1:-}" = --flow ]]; then
+    name=flow-trial
+    shift
+elif [[ "${1:-}" = --ssao ]]; then
+    name=ssao-distance-trial
+    shift
 fi
 trial="$PWD/.build/$name"
 identifier="local.identityv.$name"
 check_variant() {
-    local marker comparison
+    local marker comparison contact
+    contact="$(plutil -extract graphics.dxmt.nativeSSAO raw "$1/runtime.json" 2>/dev/null || true)"
+    if [[ "$name" == ssao-distance-trial ]]; then
+        [[ "$contact" == v1 ]] || return 1
+    elif [[ -n "$contact" ]]; then return 1
+    fi
     comparison="$(plutil -extract graphics.dxmt.nativeComparison raw "$1/runtime.json" 2>/dev/null || true)"
     marker="$(plutil -extract environment.DXMT_IDV_DEPTH raw "$1/runtime.json" 2>/dev/null || true)"
     if [[ "$name" == depth-trial ]]; then
         [[ "$marker" == v1 && -z "$comparison" ]]
     elif [[ "$name" == super-trial ]]; then
         [[ -z "$marker" && "$comparison" == v2 ]]
+    elif [[ "$name" == flow-trial || "$name" == ssao-distance-trial ]]; then
+        [[ "$marker" == flow && "$comparison" == v2 ]]
     else
         [[ -z "$marker" && -z "$comparison" ]]
     fi
@@ -48,6 +61,7 @@ if [[ "${1:-}" = --prepare ]]; then
     plutil -remove CFBundleURLTypes "$app/Contents/Info.plist"
     codesign --force --sign - "$app"
     if [[ "$name" == super-trial ]]; then python3 -I -B Tools/Render/clone-prefix.py; fi
+    if [[ "$name" == ssao-distance-trial ]]; then python3 -I -B Tools/Render/clone-prefix.py --ssao; fi
 fi
 [[ "$(realpath "$launcher")" = "$launcher" && "$(realpath "$rt")" = "$rt" ]] || exit 1
 test "$(plutil -extract graphics.dxmt.nativeControl raw "$rt/runtime.json")" = v1
@@ -64,6 +78,7 @@ esac
 if [[ "${1:-}" = --check ]]; then exit 0; fi
 if [[ "${1:-}" = --prepare ]]; then
     if [[ "$name" == super-trial ]]; then exec "$launcher" --render off "$rt"; fi
+    if [[ "$name" == ssao-distance-trial ]]; then exec "$launcher" --render super --strength 100 --full --no-ssao "$rt"; fi
     source_client="$PWD/.identityv/loadingbay/prefix/drive_c/IDV-Check"
     [[ "$(realpath "$source_client")" = "$source_client" ]] || exit 1
     [[ "$(realpath "$prefix/dosdevices/c:")" = "$prefix/drive_c" ]] || exit 1

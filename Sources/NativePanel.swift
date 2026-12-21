@@ -9,7 +9,7 @@ struct NativePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label(control.comparison ? "Native · SDR v2" : "Native · SDR",
+                Label(control.depthNotice ?? (control.contact ? "Native · Experimental" : control.comparison ? "Native · SDR v2" : "Native · SDR"),
                       systemImage: "slider.horizontal.3").fontWeight(.medium)
                 Spacer()
                 Picker("Native effects", selection: Binding(get: { state.mode }, set: { choose($0) })) {
@@ -28,6 +28,13 @@ struct NativePanel: View {
                     Text("\(state.strength)%").monospacedDigit().frame(width: 44, alignment: .trailing)
                     Toggle("Split · OFF left", isOn: Binding(get: { state.split },
                                                             set: { choose(nil, split: $0) }))
+                }
+            }
+            if control.contact {
+                HStack {
+                    Toggle("SSAO", isOn: Binding(get: { state.ssao }, set: { choose(nil, ssao: $0) }))
+                        .toggleStyle(.switch)
+                    Text(state.contactReport).foregroundStyle(.secondary)
                 }
             }
             Text(failure ?? (control.comparison ? state.effective :
@@ -64,9 +71,9 @@ struct NativePanel: View {
         } catch { failure = error.localizedDescription }
     }
 
-    private func choose(_ next: NativeMode?, strength: Int? = nil, split: Bool? = nil) {
+    private func choose(_ next: NativeMode?, strength: Int? = nil, split: Bool? = nil, ssao: Bool? = nil) {
         do {
-            try control.select(next, strength: strength, split: split)
+            try control.select(next, strength: strength, split: split, ssao: ssao)
             refresh()
         } catch { failure = error.localizedDescription }
     }

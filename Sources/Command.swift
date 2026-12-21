@@ -51,11 +51,12 @@ enum Command {
     }
 
     private static func render(_ local: Local, _ args: [String]) throws {
-        let usage = Problem("Use --status or --render off|on|super [--strength 0-100] [--split|--full] [runtime].")
+        let usage = Problem("Use --status or --render off|on|super [--strength 0-100] [--split|--full] [--ssao|--no-ssao] [runtime].")
         var rest = args.dropFirst()
         var mode: NativeMode?
         var strength: Int?
         var split: Bool?
+        var ssao: Bool?
         if args.first == "--render" {
             guard let level = rest.popFirst(), let parsed = NativeMode(rawValue: level.lowercased()) else {
                 throw usage
@@ -70,6 +71,9 @@ enum Command {
                 case "--split", "--full":
                     guard split == nil else { throw usage }
                     split = flag == "--split"
+                case "--ssao", "--no-ssao":
+                    guard ssao == nil else { throw usage }
+                    ssao = flag == "--ssao"
                 default: throw usage
                 }
             }
@@ -77,10 +81,12 @@ enum Command {
         guard rest.count <= 1, rest.first?.hasPrefix("--") != true else { throw usage }
         let runtime = try Runtime(selected(local, ["--render"] + rest))
         let control = try NativeRender(local, runtime: runtime)
-        if let mode { try control.select(mode, strength: strength, split: split) }
+        if let mode { try control.select(mode, strength: strength, split: split, ssao: ssao) }
         let state = try control.settings()
         print("Native SDR requested: " + (control.comparison ? state.summary : state.mode.rawValue.uppercased()))
         if control.comparison { print(state.effective) }
+        if control.contact { print("SSAO requested \(state.ssao ? "on" : "off") · " + state.contactReport) }
+        if let notice = control.depthNotice { print(notice) }
     }
 
     private static func selected(_ local: Local, _ args: [String]) -> URL {

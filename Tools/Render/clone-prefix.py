@@ -3,11 +3,14 @@ import fcntl
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 BUILD = Path(__file__).resolve().parents[2] / ".build"
 PROFILE = Path(".identityv/loadingbay/prefix")
-SOURCE = BUILD / "depth-trial" / PROFILE
-DEST = BUILD / "super-trial" / PROFILE
+if sys.argv[1:] not in ([], ["--ssao"]):
+    raise SystemExit("Use no arguments for SUPER or --ssao for the SSAO trial")
+SOURCE = BUILD / ("flow-trial" if sys.argv[1:] else "depth-trial") / PROFILE
+DEST = BUILD / ("ssao-distance-trial" if sys.argv[1:] else "super-trial") / PROFILE
 CLIENT = Path("drive_c/IDV-Check")
 
 

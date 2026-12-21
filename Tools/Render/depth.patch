@@ -29,7 +29,7 @@
      auto &props = pDepthStencilView->description();
 @@ -4991,2 +4995,4 @@
 +    if (device->depthTrace.enabled && GetType() == D3D11_DEVICE_CONTEXT_IMMEDIATE)
-+      device->depthTrace.draw(state_, default_depth_stencil_state);
++      device->depthTrace.draw(state_, default_depth_stencil_state, state_.ShaderStages[PipelineStage::Pixel]);
      return status;
    }
 --- a/src/d3d11/d3d11_context_imm.cpp

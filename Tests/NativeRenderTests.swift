@@ -89,7 +89,38 @@ extension CoreTests {
             try modern.select(.off)
         }
         try require(try modern.current() == .off, "reset malformed v2")
+        try require(modern.depthNotice == nil && control.depthNotice == nil, "no trace notice on old trials")
+        try Data(#"{"environment":{"DXMT_IDV_DEPTH":"flow"},"graphics":{"dxmt":{"dllPath":"lib/dxmt","nativeControl":"v1","nativeComparison":"v2"}}}"#.utf8)
+            .write(to: manifest)
+        let diagnostic = try NativeRender(bay, runtime: Runtime(runtime.root))
+        try require(diagnostic.depthNotice == "Color only · Depth unverified", "flow describes fallback")
         try MainActor.assumeIsolated { try checkMenu(modern) }
+        try reject("no SSAO on flow") { try diagnostic.select(nil, ssao: true) }
+        try Data(#"{"environment":{"DXMT_IDV_DEPTH":"flow"},"graphics":{"dxmt":{"dllPath":"lib/dxmt","nativeControl":"v1","nativeComparison":"v2","nativeSSAO":"v1"}}}"#.utf8)
+            .write(to: manifest)
+        let trial = try NativeRender(bay, runtime: Runtime(runtime.root))
+        let v3 = bay.drive.appendingPathComponent("idv-render-v3.bin")
+        try require(try !trial.settings().ssao, "contact defaults to off")
+        try trial.select(.on, ssao: true)
+        try require(try trial.settings().contactReport.contains("Needs SUPER"), "SSAO only with SUPER")
+        try trial.select(.superMode, strength: 80, split: true, ssao: true)
+        try require(try trial.settings().contactReport.contains("Waiting"), "pending SSAO request")
+        try require(try Data(contentsOf: v3).prefix(4) == Data([2, 80, 3, 3]), "v3 request")
+        try require(try modern.current() == .off, "v2 is unchanged")
+        let report = try FileHandle(forUpdating: v3)
+        for (flags, expected) in [(UInt8(3), "SSAO · Active"), (5, "SSAO · No matching depth")] {
+            try report.seek(toOffset: 4)
+            try report.write(contentsOf: Data(stamp + [2, 80, flags, 128, 64, 1, 180, 0]))
+            let state = try trial.settings()
+            try require(state.contactReport == expected && state.effective.contains("right"), "contact status")
+        }
+        try report.seek(toOffset: 0)
+        try report.write(contentsOf: Data([2, 80, 4, 3]))
+        try report.close()
+        try reject("invalid SSAO flags") { _ = try trial.settings() }
+        try trial.select(.off)
+        try MainActor.assumeIsolated { try checkMenu(trial) }
+        try fm.removeItem(at: v3)
         try fm.removeItem(at: v2)
         try fm.createSymbolicLink(at: v2, withDestinationURL: sentinel)
         try reject("redirected v2") { try modern.select(.on) }

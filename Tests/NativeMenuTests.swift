@@ -30,6 +30,17 @@ extension CoreTests {
         try press("OFF")
         let final = try control.settings()
         try require(final.mode == .off && final.split && final.strength == 42, "mode preserves latest controls")
+        if control.contact {
+            try press("SUPER")
+            try press("SSAO")
+            let contact = try control.settings()
+            try require(contact.ssao && contact.split && contact.strength == 42 &&
+                        menu.item(withTitle: "SSAO")?.state == .on, "SSAO does not reset comparison")
+            try press("SSAO")
+            try require(try !control.settings().ssao, "SSAO can be switched off in play")
+        } else {
+            try require(menu.item(withTitle: "SSAO") == nil, "no unsupported toggle")
+        }
         print("Menu bar mode selection, split and launcher synchronization passed.")
     }
 }

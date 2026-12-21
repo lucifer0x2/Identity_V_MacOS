@@ -4,9 +4,11 @@ set -euo pipefail
 umask 077
 cd -P "$(dirname "$0")/../.."
 test "$(uname -m)" = arm64
-[[ $# = 1 || ( $# = 2 && ( "$2" = --depth || "$2" = --super ) ) ]] || {
-  echo "Pass one completed Task 003 build directory and optionally --depth or --super." >&2; exit 2
+[[ $# = 1 || ( $# = 2 && ( "$2" = --depth || "$2" = --super || "$2" = --flow || "$2" = --ssao ) ) ]] || {
+  echo "Pass one completed Task 003 build directory and optionally --depth, --super, --flow or --ssao." >&2; exit 2
 }
+variant="${2:-}"
+if [[ "$variant" = --ssao ]]; then variant=--flow; fi
 REPO="$(cd -P ../FineWine && pwd)"
 base="$(cd -P "${1:?Pass the completed FineWine build directory}" && pwd)"
 [[ "$base" = "$REPO"/build/idv.* && -f "$base/compile-resume.log" ]] || exit 1
@@ -27,12 +29,21 @@ mkdir "$work"/{home,tmp,cache}
 cp -cR "$base/dxmt-src" "$work/src"
 git -C "$work/src" apply "$PWD/Tools/Render/presenter.patch"
 cp Tools/Render/Native.{metal,hpp} "$work/src/src/dxmt/"
-if [[ "${2:-}" = --depth ]]; then
+if [[ "$variant" = --depth || "$variant" = --flow ]]; then
   git -C "$work/src" apply "$PWD/Tools/Render/depth.patch"
   cp Tools/Render/DepthTrace.hpp "$work/src/src/d3d11/"
-elif [[ "${2:-}" = --super ]]; then
+fi
+if [[ "$variant" = --flow ]]; then
+  git -C "$work/src" apply "$PWD/Tools/Render/flow.patch"
+fi
+if [[ "$variant" = --super || "$variant" = --flow ]]; then
   git -C "$work/src" apply "$PWD/Tools/Render/comparison.patch"
   cp Tools/Render/Comparison.{metal,hpp} "$work/src/src/dxmt/"
+fi
+if [[ "${2:-}" = --ssao ]]; then
+  git -C "$work/src" apply "$PWD/Tools/Render/ssao.patch"
+  cp Tools/Render/SsaoMatch.hpp "$work/src/src/d3d11/"
+  cp Tools/Render/{SSAO.metal,SsaoPass.hpp} "$work/src/src/dxmt/"
 fi
 tools="$base/tools"
 cd "$work"
@@ -60,10 +71,20 @@ if [[ "${2:-}" = --depth ]]; then
   LC_ALL=C grep -aq 'DXMT_IDV_DEPTH' "$dll"
   plutil -insert environment -json '{"DXMT_IDV_DEPTH":"v1"}' Runtime/runtime.json
   plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-depth-v1 Runtime/runtime.json
-elif [[ "${2:-}" = --super ]]; then
+elif [[ "$variant" = --super || "$variant" = --flow ]]; then
   LC_ALL=C grep -aq 'IDV Comparison' "$dll"
   plutil -insert graphics.dxmt.nativeComparison -string v2 Runtime/runtime.json
   plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-super-v2 Runtime/runtime.json
+  if [[ "$variant" = --flow ]]; then
+    LC_ALL=C grep -aq 'DXMT_IDV_DEPTH' "$dll"
+    plutil -insert environment -json '{"DXMT_IDV_DEPTH":"flow"}' Runtime/runtime.json
+    plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-flow-v1 Runtime/runtime.json
+  fi
+  if [[ "$2" = --ssao ]]; then
+    LC_ALL=C grep -aq 'idv_ssao' "$dll"
+    plutil -insert graphics.dxmt.nativeSSAO -string v1 Runtime/runtime.json
+    plutil -replace id -string finewine-12.0-rc1-idv-9548c1c9b04b-ssao-v1 Runtime/runtime.json
+  fi
 fi
 plutil -convert json Runtime/runtime.json
 python3 -I -B "$REPO/scripts/identityv/verify.py" Runtime

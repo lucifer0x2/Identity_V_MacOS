@@ -15,6 +15,9 @@ swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \
   Tests/NativeMetal.swift -o .build/native-metal-tests
 .build/native-metal-tests
+swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \
+  Tests/Contact.swift -o .build/contact-tests
+.build/contact-tests
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
   -typecheck Sources/{Local,Runtime}.swift Tools/Configure.swift
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \

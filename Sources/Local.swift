@@ -22,13 +22,27 @@ struct Local {
     var standaloneInstaller: URL {
         state.appendingPathComponent("installers/identityv_setup_neox2_oversea_release_240912.exe")
     }
-    var runtime: URL { state.appendingPathComponent("FineWine.app/Contents/Resources/Runtime") }
+    var resources: URL { root.appendingPathComponent("IdentityV.app/Contents/Resources") }
+    var gameRuntime: URL? {
+        let path = state.appendingPathComponent("Runtime-SUPER")
+        return loadingBay && FileManager.default.fileExists(atPath: path.path) ? path : nil
+    }
+    var runtime: URL { gameRuntime ?? state.appendingPathComponent("FineWine.app/Contents/Resources/Runtime") }
+
+    func selectedRuntime(_ saved: String?) -> URL {
+        if let gameRuntime { return gameRuntime }
+        if let saved, !saved.isEmpty { return URL(fileURLWithPath: saved) }
+        return runtime
+    }
     var logs: URL { profile.appendingPathComponent("logs") }
     var gameConfig: URL { profile.appendingPathComponent("game.txt") }
     var drive: URL { prefix.appendingPathComponent("drive_c") }
-    var resources: URL { root.appendingPathComponent("IdentityV.app/Contents/Resources") }
 
     static let current = Local(root: Bundle.main.bundleURL.deletingLastPathComponent())
+    static func installedGame(at root: URL) -> Local? {
+        let game = Local(root: root, loadingBay: true)
+        return FileManager.default.fileExists(atPath: game.clientPath.path) ? game : nil
+    }
     static let installerDigest = "508c96dd4320a40da830d3f75fca5c95eacf60e05e74794738c0f57c23bd368a"
     // Microsoft winget-pkgs, NetEase.IdentityV 2.0.0.1, international x86 installer.
     static let standaloneDigest = "f25ab7e8cc61c4626a6d67d65dee68f147d2e12f8c804a08e46d1bb5b357635a"

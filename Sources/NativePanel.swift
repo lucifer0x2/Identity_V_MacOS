@@ -9,7 +9,7 @@ struct NativePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Label(control.depthNotice ?? (control.graphics ? "Graphics · Experimental" : control.contact ? "Native · Experimental" : control.comparison ? "Native · SDR v2" : "Native · SDR"),
+                Label(control.depthNotice ?? (control.graphics ? "Graphics · Experimental" : control.contact ? "Native · Experimental" : "Graphics"),
                       systemImage: "slider.horizontal.3").fontWeight(.medium)
                 Spacer()
                 Picker("Native effects", selection: Binding(get: { state.mode }, set: { choose($0) })) {

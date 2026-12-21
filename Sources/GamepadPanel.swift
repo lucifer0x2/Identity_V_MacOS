@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct GamepadPanel: View {
+    let local: Local
     let runtimeURL: URL
     let sync: Bool
     @StateObject private var session = GamepadSession()
@@ -50,7 +51,7 @@ struct GamepadPanel: View {
                 .popover(isPresented: $editing) { editor }
             Button(session.running ? "Stop" : "Enable") {
                 if session.running { session.stop() }
-                else { session.start(runtimeURL: runtimeURL, sync: sync, settings: Data(settings)) }
+                else { session.start(local: local, runtimeURL: runtimeURL, sync: sync, settings: Data(settings)) }
             }.disabled(session.pending)
         }
         .onChange(of: saved) { session.update(Data(settings)) }

@@ -184,6 +184,7 @@ struct CoreTests {
         try fm.createSymbolicLink(at: mappings.appendingPathComponent("z:"), withDestinationURL: URL(fileURLWithPath: "/"))
         _ = try runner.perform(.play)
         try checkProfiles(local, runner.runtime)
+        try checkLauncherProfile(local, runner.runtime)
         let logs = try fm.contentsOfDirectory(atPath: local.logs.path)
         try require(logs.filter { $0.hasSuffix(".dxmt") }.count == 1, "per-launch renderer directory")
         print("Process and exit handling passed with a native test double")

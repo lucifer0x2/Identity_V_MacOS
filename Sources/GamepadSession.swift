@@ -14,11 +14,10 @@ final class GamepadSession: ObservableObject {
     private var reader: FileHandle?
     private var startTask: Task<Void, Never>?
 
-    func start(runtimeURL: URL, sync: Bool, settings: Data) {
+    func start(local: Local, runtimeURL: URL, sync: Bool, settings: Data) {
         guard !pending, process == nil else { return }
         pending = true
         status = "Verifying the client and Wine…"
-        let local = Local(root: Local.current.root, loadingBay: true)
         let helper = local.resources.appendingPathComponent("gamepad.exe")
         startTask = Task {
             do {

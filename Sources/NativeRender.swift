@@ -28,7 +28,7 @@ struct NativeSettings {
         if mode != .superMode || strength == 0 { return "\(shadowName) · Needs SUPER and strength above 0%" }
         return contactResult ?? "\(shadowName) · Waiting for frames"
     }
-    var effective = "Waiting for frames · Check the client log if this persists."
+    var effective = "Waiting for game frames · Live status appears during play."
 
     var summary: String {
         "\(mode.rawValue.uppercased()) \(strength)% · \(split ? "OFF left" : "Full frame")"
@@ -73,6 +73,7 @@ struct NativeRender {
     let contact: Bool
     let graphics: Bool
     let supportsDetail: Bool
+    private let defaultMode: NativeMode
     let depthNotice: String?
 
     init(_ local: Local, runtime: Runtime) throws {
@@ -84,6 +85,7 @@ struct NativeRender {
         contact = runtime.nativeSSAO
         graphics = runtime.nativeGraphics
         supportsDetail = runtime.nativeDetail
+        defaultMode = local.gameRuntime?.path == runtime.root.path ? .superMode : .off
         depthNotice = !contact && comparison && runtime.defaults["DXMT_IDV_DEPTH"] == "flow"
             ? "Color only · Depth unverified" : nil
     }
@@ -132,6 +134,7 @@ struct NativeRender {
             throw Problem("Unexpected render control file.")
         }
         var state = NativeSettings()
+        if created { state.mode = defaultMode }
         state.graphics = graphics
         var bytes = [UInt8](repeating: 0, count: size)
         if !created {

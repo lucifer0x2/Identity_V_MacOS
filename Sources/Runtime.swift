@@ -62,6 +62,12 @@ struct Runtime {
             && graphics["dxmt"]?["nativeSSAO"] as? String == "v1"
         nativeGraphics = nativeSSAO && graphics["dxmt"]?["nativeGraphics"] as? String == "v1"
         nativeDetail = nativeGraphics && graphics["dxmt"]?["nativeDetail"] as? String == "v1"
+        if location.lastPathComponent == "Runtime-SUPER" {
+            guard location.standardizedFileURL.path == root.path, nativeComparison, !nativeSSAO,
+                  defaults["DXMT_IDV_DEPTH"] == nil else {
+                throw Problem("The installed game runtime must be the color-only SUPER build.")
+            }
+        }
         func requireModule(_ file: URL) throws {
             let resolved = file.resolvingSymlinksInPath()
             guard resolved.path.hasPrefix(folder.path + "/"),

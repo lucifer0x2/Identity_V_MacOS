@@ -106,10 +106,7 @@ enum Command {
 
     private static func selected(_ local: Local, _ args: [String]) -> URL {
         if args.count == 2 { return URL(fileURLWithPath: args[1]) }
-        if let path = UserDefaults.standard.string(forKey: "runtimePath"), !path.isEmpty {
-            return URL(fileURLWithPath: path)
-        }
-        return local.runtime
+        return local.selectedRuntime(UserDefaults.standard.string(forKey: "runtimePath"))
     }
 
     private static func fail(_ error: Error) -> Never {

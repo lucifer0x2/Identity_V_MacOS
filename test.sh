@@ -1,6 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+icon=".identityv/loadingbay/prefix/.finewine-apps/program/dwrg.app/Contents/Resources/AppIcon.icns"
+if [[ -f "$icon" ]]; then
+  test "$(plutil -extract CFBundleIconFile raw IdentityV.app/Contents/Info.plist)" = IdentityV.icns
+  cmp "$icon" IdentityV.app/Contents/Resources/IdentityV.icns
+  echo "Original dwrg application icon matches the bundled icon."
+fi
 mkdir -p .build/clang
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/clang"
 export GOCACHE="$PWD/.build/go" GOTOOLCHAIN=local
@@ -10,7 +16,7 @@ test -x IdentityV.app/Contents/Resources/gamepad.exe
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -typecheck Sources/*.swift
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
   Sources/{Frames,Local,LoginLink,NativeMenu,NativeRender,Runner,Runtime}.swift \
-  Tests/{Core,NativeMenuTests,NativeRenderTests}.swift -o .build/core-tests
+  Tests/{Core,LauncherProfileTests,NativeMenuTests,NativeRenderTests}.swift -o .build/core-tests
 .build/core-tests
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \
   Tests/{NativeMetal,DetailTests,DetailPreview}.swift Tools/Neural/{Frames,ComparisonView}.swift -o .build/native-metal-tests

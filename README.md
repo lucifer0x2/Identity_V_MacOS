@@ -12,7 +12,11 @@ The standalone x64 game completed its official update but displayed a client ver
 
 ## Loading Bay on this Mac
 
-Open **IdentityV.app** in the project folder, select **Loading Bay**, then choose **Play Identity V** to open the working copy. Keep the app beside the hidden `.identityv` folder, which holds the runtime and game data. For quick access, drag the app to the Dock. The equivalent Terminal command is
+Open **IdentityV.app** in Finder and click **Play Identity V**. The installed game uses one working copy, Wine prefix and log folder for all three **Graphics** modes. The first launch uses **SUPER** at 100% on the full frame. The app remembers OFF, ON or SUPER, strength and split view. Keep the launcher open to change modes from the IDV menu. Anime4K and NNAO remain in the optional trials.
+
+Keep the app beside `.identityv`. The installed [SUPER runtime](docs/native-super.md#data-and-compatibility) lives in `.identityv/Runtime-SUPER`. The build copies the original game icon from the installed dwrg.app when available. The runtime, icon and game data stay local.
+
+Double-clicking **SUPER Identity V.command** or **Run Identity V.command** opens the same installed app. For direct play from Terminal, run
 
 ```sh
 ./Run\ Identity\ V.command --client
@@ -22,7 +26,7 @@ The verified Loading Bay manifest specifies `dwrg.exe` as the startup file. The 
 
 The updated client (2.151.128695.3181587) reached training on the M3 Pro with DirectX 11 and DXMT. The user reported working gameplay. The session recovered from one connection timeout and ended with a Dock quit and exit status 0. Logs also showed high latency and failures loading some effects and audio resources. Full-match stability and sustained FPS remain unverified.
 
-**Open Loading Bay** still opens the launcher. The picker remembers its selection. The profiles have separate C: drives, launcher selections and log folders. Both use the same FineWine runtime. The user confirmed Loading Bay login. Loading Bay still shows **Install** after restart and stalls at AriaDownloader. To check this profile or open the launcher from Terminal, run the corresponding command from the project directory.
+Choose **Tools → Run checks** for diagnostics or **Tools → Open Loading Bay…** for launcher maintenance. The user confirmed Loading Bay login. Loading Bay still shows **Install** after restart and stalls at AriaDownloader. To run these actions from Terminal, use the corresponding command from the project directory.
 
 ```sh
 ./Run\ Identity\ V.command --check-loadingbay
@@ -45,11 +49,11 @@ Open **Detail Identity V.command** for the [phase 4 texture comparison](docs/nat
 
 Open **Graphics Identity V.command** for the [live Anime4K and NNAO trial](docs/native-graphics.md). Keep the panel open and select **Play Identity V**. Use **SUPER** and the **Anime4K 3D**, **AA** and **NNAO** controls in the panel or **IDV** menu. If the status says **Direct**, enable **View → MetalFX Upscaling** in the game with Control-Command-U. Anime4K needs a 2× output. NNAO needs matching scene depth.
 
-For the [Task 004 color comparison](docs/native-super.md), open **SUPER Identity V.command**. This separate profile started with a clone of the phase 1 training data. Choose **Play Identity V**. Use **Strength** for 0–100% and leave **Split · OFF left** unchecked for a full picture. The launcher reports the latest mode, scaling and fallback. Quit the game before changing profiles.
+For the [Task 004 color comparison](docs/native-super.md), open **IdentityV.app**. Use **Strength** for 0–100% and leave **Split · OFF left** unchecked for a full picture. The launcher reports the latest mode, scaling and fallback. Quit the game before switching to a trial.
 
-Open **SSAO Identity V.command** to [try experimental contact shadows](docs/native-contact.md). Keep the launcher open, choose **Play Identity V** and use **SUPER** with nonzero strength. Toggle **SSAO** in the launcher or the **IDV** menu. The separate flow trial remains available for tracing. Keep using SUPER Identity V.command for regular play.
+Open **SSAO Identity V.command** to [try experimental contact shadows](docs/native-contact.md). Keep the launcher open, choose **Play Identity V** and use **SUPER** with nonzero strength. Toggle **SSAO** in the launcher or the **IDV** menu. The separate flow trial remains available for tracing.
 
-With the regular game closed, open **Native Identity V.command** in Finder and choose **Play Identity V**. Switch back to the launcher with Command-Tab to change **Native · SDR** during play. OFF passes through the original DXMT presentation. ON blends a filmic curve into the image. SUPER increases that blend and adds local sharpening. The setting survives restart. Switch to OFF for the original colors. Quit the trial before opening the regular **IdentityV.app** to return to the nightly and its own game copy.
+With the regular game closed, open **Native Identity V.command** in Finder and choose **Play Identity V**. Switch back to the launcher with Command-Tab to change **Native · SDR** during play. OFF passes through the original DXMT presentation. ON blends a filmic curve into the image. SUPER increases that blend and adds local sharpening. The setting survives restart. Switch to OFF for the original colors. Quit the trial and open **IdentityV.app** to return to regular play.
 
 The same live control is available in Terminal. Each command targets the prepared trial only.
 
@@ -63,7 +67,7 @@ Native here means that the DXMT presentation input and output dimensions match. 
 
 ### Gamepad mapping (experimental)
 
-Select **Loading Bay** in IdentityV.app. Choose **Play Identity V** and use **Enable** in the Gamepad section. The control also works with an already running working copy. Keep the launcher open. Finish login yourself, focus the IdentityV game window and center the sticks with all buttons released. Try the controls in Single Training first.
+Open **IdentityV.app**. Choose **Play Identity V** and use **Enable** in the Gamepad section. The control also works with an already running working copy. Keep the launcher open. Finish login yourself, focus the IdentityV game window and center the sticks with all buttons released. Try the controls in Single Training first.
 
 | Controller | Default PC input |
 | --- | --- |
@@ -130,7 +134,7 @@ From the project root in a logged-in Terminal, run one operation at a time.
 ./Run\ Identity\ V.command --install-standalone
 ```
 
-The installer is interactive. Choose a new folder under C: and review any agreements yourself. After setup, select the official installed launcher in IdentityV.app. Double-clicking `Run Identity V.command` opens the app if no launcher is saved or starts the saved launcher after verification. Stop if the game rejects the environment. Keep logs private.
+The installer is interactive. Choose a new folder under C: and review any agreements yourself. After setup, select the official installed launcher in IdentityV.app. On systems without the Loading Bay working copy, double-clicking `Run Identity V.command` opens the app if no launcher is saved or starts the saved launcher after verification. Stop if the game rejects the environment. Keep logs private.
 
 ## First launch
 

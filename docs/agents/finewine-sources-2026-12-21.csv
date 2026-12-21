@@ -1,0 +1,266 @@
+category,name,source or value,revision or version,scope
+GUI,App update feed,https://api.github.com/repos/stoicswe/Endfield_FineWine/releases?per_page=40,AppUpdate.swift:175-177,automatic check by default
+GUI,Runtime catalog,https://api.github.com/repos/stoicswe/Endfield_FineWine/releases?per_page=100,RuntimeReleases.swift:31,optional runtimes
+GUI,Discord catalog,https://discord.com/api/v10/applications/detectable,DiscordApplications.swift:26,Discord integration
+GUI,Steam mirror,https://client-update.akamai.steamstatic.com,SteamPlay.swift:294,Steam packages
+GUI,Steam mirror,https://steamcdn-a.akamaihd.net/client,SteamPlay.swift:295,Steam packages
+GUI,Steam mirror,https://media.steampowered.com/client,SteamPlay.swift:296,Steam packages
+GUI,Shader list sync,iCloud Drive,ShaderPreparation.swift:23,optional
+Patcher,Telemetry,https://endfield-fine-wine.lovable.app/api/statistics,UsageTelemetry.swift:8,Send Statistics button
+Patcher,Prebuilt fallback,https://github.com/stoicswe/Endfield_FineWine,patcher-app/scripts/build-app.sh:52-66,gh release or version 1.2.0
+CI service,Release notes and wiki,https://openrouter.ai/api/v1,generate-release-notes.py:39,configured workflow
+CI service,Bluesky,https://bsky.social,post-bluesky-thread.py:48,configurable PDS
+CI service,Discord,https://discord.com/api/v10,announce-discord-release.py:67,bot or configured webhook
+Build,Wine,https://gitlab.winehq.org/wine/wine.git,WINE_COMMIT,standalone
+Build,FEX,https://github.com/FEX-Emu/FEX.git,FEX_COMMIT,standalone with submodules
+Build,llvm-mingw,https://github.com/mstorsjo/llvm-mingw/releases,MINGW_SHA256,prebuilt compiler
+Build,DXMT,https://github.com/3Shain/dxmt.git,DXMT_COMMIT,standalone with submodules
+Build,LLVM,https://github.com/llvm/llvm-project.git,DXMT_LLVM_COMMIT,DXMT
+Build,MoltenVK,https://github.com/KhronosGroup/MoltenVK.git,MVK_COMMIT,standalone
+Build,SPIRV-Cross,https://github.com/KhronosGroup/SPIRV-Cross.git,MoltenVK ExternalRevisions,graphics
+Build,Vulkan-Headers,https://github.com/KhronosGroup/Vulkan-Headers.git,MoltenVK ExternalRevisions,graphics
+Build,mtld3d,https://github.com/athei/mtld3d,MTLD3D_COMMIT and MTLD3D_SHA256,Mac source and prebuilt Windows DLLs
+Build,GLDirect,https://github.com/MrRendroc/gldirect.git,GLDIRECT_COMMIT,graphics
+Build,KosmicKrisp,https://gitlab.freedesktop.org/mesa/mesa.git,MESA_COMMIT,graphics
+Build,SPIRV-Headers,https://github.com/KhronosGroup/SPIRV-Headers.git,MESA_SPIRV_HEADERS_COMMIT,graphics
+Build,SPIRV-Tools,https://github.com/KhronosGroup/SPIRV-Tools.git,MESA_SPIRV_TOOLS_COMMIT,graphics
+Build,SPIRV-LLVM-Translator,https://github.com/KhronosGroup/SPIRV-LLVM-Translator.git,MESA_SPIRV_LLVM_TRANSLATOR_COMMIT,graphics
+Build,vkd3d-proton,https://github.com/HansKristian-Work/vkd3d-proton.git,VKD3D_PROTON_COMMIT,graphics with recursive submodules
+Build,CrossOver sources,https://media.codeweavers.com/pub/crossover/source/,CROSSOVER_SOURCES_SHA256,standalone DXVK and libraries
+Build,Nettle,https://ftp.gnu.org/gnu/nettle/,NETTLE_SHA256,standalone
+Build,SDL2,https://www.libsdl.org/release/,SDL2_SHA256,standalone
+Build,FFmpeg,https://ffmpeg.org/releases/,FFMPEG_SHA256,standalone
+Build,Ogg Vorbis Theora,https://downloads.xiph.org/releases/,LIBOGG_SHA256 LIBVORBIS_SHA256 LIBTHEORA_SHA256,standalone
+Build,Wine Mono,https://dl.winehq.org/wine/wine-mono/,WINE_MONO_SHA256,prebuilt runtime
+Build,Steam bridge,https://codeload.github.com/ValveSoftware/Proton,STEAM_BRIDGE_PROTON_COMMIT,source and extracted tree digest
+Build,Steam headers,https://raw.githubusercontent.com/ValveSoftware/openvr,STEAM_BRIDGE_OPENVR_COMMIT,header hashes
+Build,Steam headers,https://raw.githubusercontent.com/ValveSoftware/wine,STEAM_BRIDGE_VALVE_WINE_COMMIT,header hash
+Build,Homebrew,configured Homebrew sources,selected major versions,build tools
+Build,Metal toolchain,Apple via xcodebuild,build-finewine-full.yml:229,CI when missing
+Build,Python packages,configured pip index,MESA_PYTHON_PACKAGES,version pins without wheel hashes
+Build,Rust crates,configured Cargo registries,mtld3d Cargo.lock,cargo rustc --locked
+Maintenance,dw-proton patches,https://github.com/dawn-winery/dwproton-mirror,b816be489049a10453b470c6a12dcf552ea41773,manual fetch script with override
+Maintenance,License metadata,GitHub API and raw GitHub and GitLab and static.crates.io,collect-licenses.py,license regeneration
+CI service,Wiki builder,configured pip index,git-wiki-builder 0.1.4,update-wiki.yml:40
+lock setting,WINE_TAG,wine-12.0-rc1,,both
+lock setting,WINE_COMMIT,42c95e676ec8d00245af5839d39ba330dc6576d0,,both
+lock setting,FEX_COMMIT,76adaa0f69d5534cd4d6978983d3a165ae39242c,,both
+lock setting,MINGW_VERSION,20261202,,both
+lock setting,MINGW_SHA256,cbf33e0d169989c45f250c01e22f6db85471def1c53474a9b408419de2f2e4fa,,both
+lock setting,DXMT_COMMIT,0060b56d03e841f345dd6c261342b43a8cf8ad4a,,both
+lock setting,DXMT_LLVM_TAG,llvmorg-15.0.7,,both
+lock setting,DXMT_LLVM_COMMIT,8dfdcc7b7bf66834a761bd8de445840ef68e4d1a,,both
+lock setting,MTLD3D_VERSION,v0.18.0,,both
+lock setting,MTLD3D_COMMIT,af2c9fb38c3d3ea43e73680f95e64ccdf95feb7b,,both
+lock setting,MTLD3D_SHA256,6e1cfe1dba44e35d14d74a8179ac1b81f92553cce7c10d55d1c02d92b04cf828,,both
+lock setting,MTLD3D_RUSTC_MIN,1.100,,both
+lock setting,MTLD3D_GIT,https://github.com/athei/mtld3d.git,,both
+lock setting,MVK_TAG,v1.4.2,,both
+lock setting,MVK_COMMIT,db66022459ffb663aa2b50f6b018bc2e124f5edf,,both
+lock setting,CROSSOVER_SOURCES_VERSION,26.3.0,,both
+lock setting,CROSSOVER_SOURCES_SHA256,ac99c8ca4b3848f3e81784135f023df266b61c2345726ea55a50b3e030dd6872,,both
+lock setting,NETTLE_VERSION,3.10,,both
+lock setting,NETTLE_SHA256,b4c518adb174e484cb4acea54118f02380c7133771e7e9beb98a0787194ee47c,,both
+lock setting,SDL2_VERSION,2.32.10,,both
+lock setting,SDL2_SHA256,5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165,,both
+lock setting,FFMPEG_VERSION,6.1.7,,both
+lock setting,FFMPEG_SHA256,bda602e66efa78163a8c6d3280b984f75e680d6fe4d521761fa8d72c816e2e08,,both
+lock setting,LIBOGG_VERSION,1.3.6,,both
+lock setting,LIBOGG_SHA256,5c8253428e181840cd20d41f3ca16557a9cc04bad4a3d04cce84808677fa1061,,both
+lock setting,LIBVORBIS_VERSION,1.3.7,,both
+lock setting,LIBVORBIS_SHA256,b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b,,both
+lock setting,LIBTHEORA_VERSION,1.2.0,,both
+lock setting,LIBTHEORA_SHA256,ebdf77a8f5c0a8f7a9e42323844fa09502b34eb1d1fece7b5f54da41fe2122ec,,both
+lock setting,BREW_LLVM_MAJOR,23,,both
+lock setting,BREW_LLD_MAJOR,23,,both
+lock setting,BREW_BISON_MAJOR,3,,both
+lock setting,BREW_OSSLSIGNCODE_MAJOR,2,,both
+lock setting,STEAM_BRIDGE_PROTON_COMMIT,9b2d233cff80aa4070bcd0b75eb784bee7d691e4,,both
+lock setting,STEAM_BRIDGE_LSTEAMCLIENT_DIGEST,9fa883109e3637727d7201ddeefe41ad1c3706383dec15712904c8d83112ff32,,both
+lock setting,STEAM_BRIDGE_OPENVR_COMMIT,f51d87ecf8f7903e859b0aa4d617ff1e5f33db5a,,both
+lock setting,STEAM_BRIDGE_OPENVR_H_SHA256,4f1242febb91d23e1a8317b988dbecec63476603f67458872d3b916cd347df32,,both
+lock setting,STEAM_BRIDGE_IVRCLIENTCORE_H_SHA256,07c8ce981a59fb7cd1dc30572f0c9972d98e6275e95527f0f7a74a18bc0cf846,,both
+lock setting,STEAM_BRIDGE_VALVE_WINE_COMMIT,015230dc0f78a543032dea0907f6c97304b25ca3,,both
+lock setting,STEAM_BRIDGE_WINE_HEAP_H_SHA256,e51df7c87744e3cbea4cd03d1e08573205252eb275166c0d01f87340991550e7,,both
+lock setting,STEAM_BRIDGE_LLVM_MINGW_TAG,20261202,,fork only
+lock setting,STEAM_BRIDGE_LLVM_MINGW_COMMIT,10242c0ae0aa9b25d29b26065d04165da17d1f90,,fork only
+lock setting,STEAM_BRIDGE_LLVM_MINGW_ASSET,llvm-mingw-20261202-ucrt-macos-universal.tar.xz,,fork only
+lock setting,STEAM_BRIDGE_LLVM_MINGW_SHA256,cbf33e0d169989c45f250c01e22f6db85471def1c53474a9b408419de2f2e4fa,,fork only
+lock setting,GLDIRECT_REPO,https://github.com/MrRendroc/gldirect.git,,both
+lock setting,GLDIRECT_COMMIT,69ed709afc1d5a839aec76963a398ffc2f60d6f2,,both
+lock setting,MESA_GIT,https://gitlab.freedesktop.org/mesa/mesa.git,,both
+lock setting,MESA_VERSION,27.0.0-devel,,both
+lock setting,MESA_COMMIT,8212596db45d97ba2c330788d89d606408fe3e96,,both
+lock setting,MESA_SPIRV_HEADERS_GIT,https://github.com/KhronosGroup/SPIRV-Headers.git,,both
+lock setting,MESA_SPIRV_HEADERS_COMMIT,5c6004e758e0c80185ef2cee93ae5c10fa342a5b,,both
+lock setting,MESA_SPIRV_TOOLS_GIT,https://github.com/KhronosGroup/SPIRV-Tools.git,,both
+lock setting,MESA_SPIRV_TOOLS_TAG,vulkan-sdk-1.4.363.0,,both
+lock setting,MESA_SPIRV_TOOLS_COMMIT,ef96ed763b43b59b33b31b362f09a02b729fa1c9,,both
+lock setting,MESA_SPIRV_LLVM_TRANSLATOR_GIT,https://github.com/KhronosGroup/SPIRV-LLVM-Translator.git,,both
+lock setting,MESA_SPIRV_LLVM_TRANSLATOR_TAG,v23.1.4,,both
+lock setting,MESA_SPIRV_LLVM_TRANSLATOR_COMMIT,0a86eddc08bf94fd7336ec4cb486aa29d27ca54b,,both
+lock setting,MESA_PYTHON_PACKAGES,Mako==1.4.3 MarkupSafe==3.0.4 PyYAML==6.0.4 packaging==26.4,,both
+lock setting,VKD3D_PROTON_GIT,https://github.com/HansKristian-Work/vkd3d-proton.git,,both
+lock setting,VKD3D_PROTON_COMMIT,91320c71a02fcd8852d427c73c8e7cd2351cdb14,,both
+lock setting,WINE_MONO_VERSION,11.3.0,,both
+lock setting,WINE_MONO_SHA256,227cbeef943c71d9bbcbd9d00ea026decbc4ecfb758346f13d2a34a7fd8ecfcf,,both
+CI action,actions/cache/restore,https://github.com/actions/cache,v4,workflow tag
+CI action,actions/cache/save,https://github.com/actions/cache,v4,workflow tag
+CI action,actions/cache,https://github.com/actions/cache,v4,workflow tag
+CI action,actions/cache,https://github.com/actions/cache,v6,workflow tag
+CI action,actions/checkout,https://github.com/actions/checkout,v4,workflow tag
+CI action,actions/checkout,https://github.com/actions/checkout,v6,workflow tag
+CI action,actions/checkout,https://github.com/actions/checkout,v7,workflow tag
+CI action,actions/download-artifact,https://github.com/actions/download-artifact,v4,workflow tag
+CI action,actions/download-artifact,https://github.com/actions/download-artifact,v8,workflow tag
+CI action,actions/setup-python,https://github.com/actions/setup-python,v7,workflow tag
+CI action,actions/upload-artifact,https://github.com/actions/upload-artifact,v4,workflow tag
+CI action,actions/upload-artifact,https://github.com/actions/upload-artifact,v7,workflow tag
+license catalog,FineWine,https://github.com/stoicswe/FineWine,,app
+license catalog,Wine,https://www.winehq.org/,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,libc++,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/c++,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,libc++abi,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/c++abi,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,Capstone,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/capstone,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,compiler-rt,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/compiler-rt,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,FAudio,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/faudio,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,FFmpeg (Wine's copy),https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/ffmpeg,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,FluidSynth,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/fluidsynth,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,GSM 06.10,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/gsm,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,ICU (common),https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/icucommon,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,ICU (i18n),https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/icui18n,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,libjpeg,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/jpeg,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,JPEG XR,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/jxr,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,Little CMS,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/lcms2,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,OpenLDAP,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/ldap,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,mpg123,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/mpg123,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,musl (maths),https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/musl,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,libpng,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/png,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,SQLite,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/sqlite3,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,SymCrypt,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/symcrypt,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,LibTIFF,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/tiff,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,libunwind,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/unwind,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,vkd3d (Wine's Direct3D 12),https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/vkd3d,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,libxml2,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/xml2,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,libxslt,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/xslt,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,zlib,https://gitlab.winehq.org/wine/wine/-/tree/42c95e676ec8d00245af5839d39ba330dc6576d0/libs/zlib,42c95e676ec8d00245af5839d39ba330dc6576d0,wine
+license catalog,Wine Mono,https://gitlab.winehq.org/mono/wine-mono,11.3.0,wine
+license catalog,FEX,https://github.com/FEX-Emu/FEX,76adaa0f69d5534cd4d6978983d3a165ae39242c,emulation
+license catalog,Cephes (in FEX),https://github.com/FEX-Emu/FEX/tree/76adaa0f69d5534cd4d6978983d3a165ae39242c/External/cephes,76adaa0f69d5534cd4d6978983d3a165ae39242c,emulation
+license catalog,{fmt} (in FEX),https://github.com/fmtlib/fmt,c07e2aa4b130b4fd359a1c6455a5201b17af01fa,emulation
+license catalog,range-v3 (in FEX),https://github.com/ericniebler/range-v3,ca1388fb9da8e69314dda222dc7b139ca84e092f,emulation
+license catalog,rpmalloc (in FEX),https://github.com/FEX-Emu/rpmalloc,ed227446afce6ff505b312bae1e10a3daaeeea39,emulation
+license catalog,Berkeley SoftFloat 3e (in FEX),https://github.com/FEX-Emu/FEX/tree/76adaa0f69d5534cd4d6978983d3a165ae39242c/External/SoftFloat-3e,76adaa0f69d5534cd4d6978983d3a165ae39242c,emulation
+license catalog,tiny-json (in FEX),https://github.com/FEX-Emu/FEX/tree/76adaa0f69d5534cd4d6978983d3a165ae39242c/External/tiny-json,76adaa0f69d5534cd4d6978983d3a165ae39242c,emulation
+license catalog,unordered_dense (in FEX),https://github.com/martinus/unordered_dense,3234af2c03549bc85656bfd3a86993bf1cd8aef1,emulation
+license catalog,VIXL (in FEX),https://github.com/FEX-Emu/vixl,6561d40650885ad24fbd0aa0cdb20ccb4808d444,emulation
+license catalog,xxHash (in FEX),https://github.com/Cyan4973/xxHash,e626a72bc2321cd320e953a0ccf1584cad60f363,emulation
+license catalog,Zydis (in FEX),https://github.com/zyantific/zydis,9bfadd6a55fc92dbd37fa3ba089bf8b36622df4f,emulation
+license catalog,"llvm-mingw (mingw-w64, compiler-rt, libc++)",https://github.com/mstorsjo/llvm-mingw,20261202,emulation
+license catalog,DXMT,https://github.com/3Shain/dxmt,0060b56d03e841f345dd6c261342b43a8cf8ad4a,graphics
+license catalog,NVIDIA NVAPI headers (in DXMT),https://github.com/NVIDIA/nvapi,d08488fcc82eef313b0464db37d2955709691e94,graphics
+license catalog,LLVM 15 (libraries in DXMT),https://github.com/llvm/llvm-project,8dfdcc7b7bf66834a761bd8de445840ef68e4d1a,graphics
+license catalog,MoltenVK,https://github.com/KhronosGroup/MoltenVK,db66022459ffb663aa2b50f6b018bc2e124f5edf,graphics
+license catalog,SPIRV-Cross (in MoltenVK),https://github.com/KhronosGroup/SPIRV-Cross,6c09849fe88c48eaed08413aa022aaa136a3a057,graphics
+license catalog,cereal (in MoltenVK),https://github.com/USCiLab/cereal,a56bad8bbb770ee266e930c95d37fff2a5be7fea,graphics
+license catalog,Vulkan-Headers (in MoltenVK),https://github.com/KhronosGroup/Vulkan-Headers,e3b1eec08173d6b825cd3ac88c885a63b621504a,graphics
+license catalog,KosmicKrisp (Mesa),https://gitlab.freedesktop.org/mesa/mesa,8212596db45d97ba2c330788d89d606408fe3e96,graphics
+license catalog,SPIRV-Tools (in KosmicKrisp),https://github.com/KhronosGroup/SPIRV-Tools,ef96ed763b43b59b33b31b362f09a02b729fa1c9,graphics
+license catalog,SPIRV-Headers (in KosmicKrisp),https://github.com/KhronosGroup/SPIRV-Headers,5c6004e758e0c80185ef2cee93ae5c10fa342a5b,graphics
+license catalog,vkd3d-proton,https://github.com/HansKristian-Work/vkd3d-proton,91320c71a02fcd8852d427c73c8e7cd2351cdb14,graphics
+license catalog,dxil-spirv (in vkd3d-proton),https://github.com/HansKristian-Work/dxil-spirv,7ce4a2d2aae92fd4a078c10a59178bafa0668af0,graphics
+license catalog,dxbc-spirv (in vkd3d-proton),https://github.com/doitsujin/dxbc-spirv,ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e,graphics
+license catalog,SPIRV-Cross (in vkd3d-proton),https://github.com/KhronosGroup/SPIRV-Cross,c8eacd0f807daa80d7c80762eda6343b03f50c9b,graphics
+license catalog,SPIRV-Tools (in vkd3d-proton),https://github.com/KhronosGroup/SPIRV-Tools,ce1291d6b94ff29a7421c8bb9a67c3c2bc224f79,graphics
+license catalog,SPIRV-Headers (in vkd3d-proton),https://github.com/KhronosGroup/SPIRV-Headers,f88a2d766840fc825af1fc065977953ba1fa4a91,graphics
+license catalog,Vulkan-Headers (in vkd3d-proton),https://github.com/KhronosGroup/Vulkan-Headers,ee2ec5fd83dafce291024683b50dc89219333076,graphics
+license catalog,DXVK (Direct3D 9),https://github.com/doitsujin/dxvk,1.10.3 (CrossOver 26.3.0 sources),graphics
+license catalog,mtld3d (Direct3D 9 on Metal),https://github.com/athei/mtld3d,af2c9fb38c3d3ea43e73680f95e64ccdf95feb7b,graphics
+license catalog,GLDirect 5 (with Mesa 6.0),https://github.com/MrRendroc/gldirect,69ed709afc1d5a839aec76963a398ffc2f60d6f2,graphics
+license catalog,Siliconium (dialog answerer),https://github.com/sirdankdabs/siliconium,,app
+license catalog,FFmpeg (decoders only),https://ffmpeg.org/,6.1.7,media
+license catalog,FreeType,https://freetype.org/,CrossOver 26.3.0 sources,media
+license catalog,GLib,https://gitlab.gnome.org/GNOME/glib,CrossOver 26.3.0 sources,media
+license catalog,GMP,https://gmplib.org/,CrossOver 26.3.0 sources,media
+license catalog,GnuTLS (with libtasn1 and libunistring),https://www.gnutls.org/,CrossOver 26.3.0 sources,media
+license catalog,Nettle,https://www.lysator.liu.se/~nisse/nettle/,3.10,media
+license catalog,PCRE2 (in GLib),https://github.com/PCRE2Project/pcre2,10.42,media
+license catalog,SDL2 (game controllers),https://www.libsdl.org/,2.32.10,media
+license catalog,GStreamer,https://gstreamer.freedesktop.org/,CrossOver 26.3.0 sources,media
+license catalog,GStreamer Base Plugins,https://gstreamer.freedesktop.org/,CrossOver 26.3.0 sources,media
+license catalog,GStreamer Good Plugins,https://gstreamer.freedesktop.org/,CrossOver 26.3.0 sources,media
+license catalog,GStreamer Bad Plugins,https://gstreamer.freedesktop.org/,CrossOver 26.3.0 sources,media
+license catalog,GStreamer Ugly Plugins (asfdemux),https://gstreamer.freedesktop.org/,CrossOver 26.3.0 sources,media
+license catalog,GStreamer libav plugin,https://gstreamer.freedesktop.org/,CrossOver 26.3.0 sources,media
+license catalog,gvdb (in GLib),https://gitlab.gnome.org/GNOME/gvdb,commit 0854af0,media
+license catalog,libffi (in GLib),https://sourceware.org/libffi/,meson port,media
+license catalog,libogg,https://xiph.org/ogg/,1.3.6,media
+license catalog,libvorbis,https://xiph.org/vorbis/,1.3.7,media
+license catalog,libtheora,https://www.theora.org/,1.2.0,media
+license catalog,proxy-libintl (in GLib),https://github.com/frida/proxy-libintl,0.4,media
+license catalog,lsteamclient (Steam bridge),https://github.com/ValveSoftware/Proton/tree/9b2d233cff80aa4070bcd0b75eb784bee7d691e4/lsteamclient,9b2d233cff80aa4070bcd0b75eb784bee7d691e4,steam
+license catalog,Proton,https://github.com/ValveSoftware/Proton,9b2d233cff80aa4070bcd0b75eb784bee7d691e4,steam
+license catalog,steam.exe helper (Steam bridge),https://github.com/ValveSoftware/Proton,,steam
+license catalog,OpenVR headers (Steam bridge),https://github.com/ValveSoftware/openvr,f51d87ecf8f7903e859b0aa4d617ff1e5f33db5a,steam
+license catalog,Valve's Wine (heap.h),https://github.com/ValveSoftware/wine,015230dc0f78a543032dea0907f6c97304b25ca3,steam
+license catalog,aho-corasick 1.1.5,https://crates.io/crates/aho-corasick/1.1.5,1.1.5,crates
+license catalog,bitflags 1.3.2,https://crates.io/crates/bitflags/1.3.2,1.3.2,crates
+license catalog,bitflags 2.13.2,https://crates.io/crates/bitflags/2.13.2,2.13.2,crates
+license catalog,block2 0.6.2,https://crates.io/crates/block2/0.6.2,0.6.2,crates
+license catalog,cc 1.8.0,https://crates.io/crates/cc/1.8.0,1.8.0,crates
+license catalog,cfg-if 1.0.5,https://crates.io/crates/cfg-if/1.0.5,1.0.5,crates
+license catalog,cmake 0.1.58,https://crates.io/crates/cmake/0.1.58,0.1.58,crates
+license catalog,defmt 1.1.1,https://crates.io/crates/defmt/1.1.1,1.1.1,crates
+license catalog,defmt-macros 1.1.1,https://crates.io/crates/defmt-macros/1.1.1,1.1.1,crates
+license catalog,defmt-parser 1.0.0,https://crates.io/crates/defmt-parser/1.0.0,1.0.0,crates
+license catalog,dispatch2 0.3.1,https://crates.io/crates/dispatch2/0.3.1,0.3.1,crates
+license catalog,env_filter 2.0.0,https://crates.io/crates/env_filter/2.0.0,2.0.0,crates
+license catalog,env_logger 0.11.11,https://crates.io/crates/env_logger/0.11.11,0.11.11,crates
+license catalog,find-msvc-tools 0.1.14,https://crates.io/crates/find-msvc-tools/0.1.14,0.1.14,crates
+license catalog,getrandom 0.4.3,https://crates.io/crates/getrandom/0.4.3,0.4.3,crates
+license catalog,heck 0.5.0,https://crates.io/crates/heck/0.5.0,0.5.0,crates
+license catalog,jiff 0.2.38,https://crates.io/crates/jiff/0.2.38,0.2.38,crates
+license catalog,jiff-core 0.1.1,https://crates.io/crates/jiff-core/0.1.1,0.1.1,crates
+license catalog,jiff-static 0.2.38,https://crates.io/crates/jiff-static/0.2.38,0.2.38,crates
+license catalog,jobserver 0.1.35,https://crates.io/crates/jobserver/0.1.35,0.1.35,crates
+license catalog,libc 0.2.190,https://crates.io/crates/libc/0.2.190,0.2.190,crates
+license catalog,libloading 0.9.0,https://crates.io/crates/libloading/0.9.0,0.9.0,crates
+license catalog,log 0.4.34,https://crates.io/crates/log/0.4.34,0.4.34,crates
+license catalog,memchr 2.8.3,https://crates.io/crates/memchr/2.8.3,2.8.3,crates
+license catalog,objc2 0.6.5,https://crates.io/crates/objc2/0.6.5,0.6.5,crates
+license catalog,objc2-app-kit 0.3.2,https://crates.io/crates/objc2-app-kit/0.3.2,0.3.2,crates
+license catalog,objc2-core-foundation 0.3.2,https://crates.io/crates/objc2-core-foundation/0.3.2,0.3.2,crates
+license catalog,objc2-core-graphics 0.3.2,https://crates.io/crates/objc2-core-graphics/0.3.2,0.3.2,crates
+license catalog,objc2-core-video 0.3.2,https://crates.io/crates/objc2-core-video/0.3.2,0.3.2,crates
+license catalog,objc2-encode 4.1.0,https://crates.io/crates/objc2-encode/4.1.0,4.1.0,crates
+license catalog,objc2-foundation 0.3.2,https://crates.io/crates/objc2-foundation/0.3.2,0.3.2,crates
+license catalog,objc2-io-surface 0.3.2,https://crates.io/crates/objc2-io-surface/0.3.2,0.3.2,crates
+license catalog,objc2-metal 0.3.2,https://crates.io/crates/objc2-metal/0.3.2,0.3.2,crates
+license catalog,objc2-metal-fx 0.3.2,https://crates.io/crates/objc2-metal-fx/0.3.2,0.3.2,crates
+license catalog,objc2-quartz-core 0.3.2,https://crates.io/crates/objc2-quartz-core/0.3.2,0.3.2,crates
+license catalog,pkg-config 0.3.34,https://crates.io/crates/pkg-config/0.3.34,0.3.34,crates
+license catalog,portable-atomic 1.15.0,https://crates.io/crates/portable-atomic/1.15.0,1.15.0,crates
+license catalog,portable-atomic-util 0.2.8,https://crates.io/crates/portable-atomic-util/0.2.8,0.2.8,crates
+license catalog,proc-macro2 1.0.107,https://crates.io/crates/proc-macro2/1.0.107,1.0.107,crates
+license catalog,quote 1.0.47,https://crates.io/crates/quote/1.0.47,1.0.47,crates
+license catalog,r-efi 6.0.0,https://crates.io/crates/r-efi/6.0.0,6.0.0,crates
+license catalog,regex 1.13.1,https://crates.io/crates/regex/1.13.1,1.13.1,crates
+license catalog,regex-automata 0.4.18,https://crates.io/crates/regex-automata/0.4.18,0.4.18,crates
+license catalog,regex-syntax 0.8.11,https://crates.io/crates/regex-syntax/0.8.11,0.8.11,crates
+license catalog,rustc-hash 2.1.3,https://crates.io/crates/rustc-hash/2.1.3,2.1.3,crates
+license catalog,serde_core 1.0.229,https://crates.io/crates/serde_core/1.0.229,1.0.229,crates
+license catalog,serde_derive 1.0.229,https://crates.io/crates/serde_derive/1.0.229,1.0.229,crates
+license catalog,shlex 2.0.1,https://crates.io/crates/shlex/2.0.1,2.0.1,crates
+license catalog,snmalloc-rs 0.7.6,https://crates.io/crates/snmalloc-rs/0.7.6,0.7.6,crates
+license catalog,snmalloc-sys 0.7.6,https://crates.io/crates/snmalloc-sys/0.7.6,0.7.6,crates
+license catalog,strum 0.28.0,https://crates.io/crates/strum/0.28.0,0.28.0,crates
+license catalog,strum_macros 0.28.0,https://crates.io/crates/strum_macros/0.28.0,0.28.0,crates
+license catalog,syn 2.0.119,https://crates.io/crates/syn/2.0.119,2.0.119,crates
+license catalog,syn 3.0.8,https://crates.io/crates/syn/3.0.8,3.0.8,crates
+license catalog,thiserror 2.0.21,https://crates.io/crates/thiserror/2.0.21,2.0.21,crates
+license catalog,thiserror-impl 2.0.21,https://crates.io/crates/thiserror-impl/2.0.21,2.0.21,crates
+license catalog,unicode-ident 1.0.27,https://crates.io/crates/unicode-ident/1.0.27,1.0.27,crates
+license catalog,windows-link 0.2.1,https://crates.io/crates/windows-link/0.2.1,0.2.1,crates
+license catalog,xxhash-rust 0.8.19,https://crates.io/crates/xxhash-rust/0.8.19,0.8.19,crates
+license catalog,zstd 0.14.2,https://crates.io/crates/zstd/0.14.2,0.14.2,crates
+license catalog,zstd-safe 8.1.0,https://crates.io/crates/zstd-safe/8.1.0,8.1.0,crates
+license catalog,zstd-sys 2.1.1+zstd.1.5.7,https://crates.io/crates/zstd-sys/2.1.1+zstd.1.5.7,2.1.1+zstd.1.5.7,crates

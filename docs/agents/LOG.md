@@ -1,118 +1,8 @@
 # IdentityV work log
 
-### Initialize shared agent instructions — 2026-12-20
+[Initial launcher work and runtime verification](launcher-history-2026-12-20.md) covers the first ARM64 package and Terminal checks.
 
-Created shared rules from the bundled `init-project` template and applied the user's language and file size conventions. Added the Claude Code import, plan and decision notes. Left the installer untouched.
-
-`wc -l -c AGENTS.md` reported 43 lines and 3,182 bytes. `cmp` confirmed that the Claude import resolves to the shared rules. Python checks passed for the import structure, file references, log entry count, installer size and absence of a task directory.
-
-### Propose local wrapper architectures — 2026-12-20
-
-The user requested performance options for this Mac before implementation. `system_profiler SPHardwareDataType SPDisplaysDataType` identified an M3 Pro with 18 GB and a 14-core GPU. `sw_vers` reported macOS 26.7.3. `file Identity_V_setup.exe` identified a PE32 x86 installer.
-
-`arch -x86_64 /usr/bin/true` and `arch -x86_64 /usr/bin/uname -m` both failed with "Bad CPU type in executable" in this session. Rosetta availability needs verification before option A. Recorded candidates and benchmark criteria in `PLAN.md`. Awaiting selection. No game execution or performance testing occurred.
-
-### Build the ARM64 launcher — 2026-12-20
-
-The user selected A + C with no Rosetta. Build an ARM64-only app and test x86 and x64 guest execution independently. No installed runtime was found. Both GitHub and its API failed DNS resolution with curl in this session.
-
-Built and locally signed IdentityV.app with `./build.sh`. The bundle contains an ARM64 launcher plus Windows 386 and amd64 probes. `./test.sh` passed with synthetic fixtures and a native process double. Tests cover runtime rejection, path validation, download selection, frame parsing, exit handling and bundle checks.
-
-The app's `--doctor` confirmed the original installer digest and probe types, then reported a missing runtime. `--download` failed to resolve the GitHub API hostname. The Cua Driver daemon was unreachable for background UI verification. No Rosetta, game or runtime was installed. Resume with real standalone FineWine and verify guest execution, D3D11, renderer, login and gameplay before measuring performance.
-
-### Integrate the standalone runtime — 2026-12-20
-
-Network access enabled. Use the exact immutable release, inspect its manifest, update Sources/Runtime.swift and Tests/Core.swift for the bundled DXMT paths, verify the download in Sources/Download.swift and document the results in README.md and AGENTS.md.
-
-Used dig and curl --resolve over HTTPS without system DNS changes. The release archive passed `shasum -a 256 -c`. Extracted FineWine under .identityv. Checked the Wine 12.0-rc1 manifest, ARM64 binaries, FEX modules and both DXMT layouts. Added signature checks before starting Wine, pinned the archive digest and set WINEDLLPATH from the manifest.
-
-`./build.sh`, `./test.sh` and the bundled `--doctor` passed. `--check` stopped at codesign verification before starting Wine. The same environment reported CSSMERR_TP_NOT_TRUSTED for /usr/bin/true and a code signing subsystem error from spctl. No signatures or OS settings were modified on the downloaded app. GUI and game tests remain pending.
-
-### Prepare the next session — 2026-12-20
-
-The user requested a handoff for a fresh session. Created [the runtime handoff](../../tasks/001-finewine-handoff.md) with read-only diagnostics, separate execution steps, acceptance criteria and failure paths. The staged runtime and empty prefix are unchanged.
-
-### Resume FineWine verification — 2026-12-20
-
-Continue [task 001](../../tasks/001-finewine-handoff.md) through game launch on this Mac. Compare trust checks, validate the installer source and run the guest and graphics tests when the prerequisites pass. Preserve the original files and macOS settings.
-
-### Compare Terminal and development checks — 2026-12-20
-
-The handoff's `--doctor` passed in both sessions. In the development shell, `codesign --verify --strict --verbose=2` returned 1 for /usr/bin/true (CSSMERR_TP_NOT_TRUSTED), FineWine.app, wine and wineserver (invalid signature). LaunchServices returned -10827 for both Terminal and IdentityV. The Cua Driver daemon did not respond. In the user's Terminal all four signatures passed with exit 0. No security changes were needed. `shasum -a 256 .build/FineWine.zip` matched the pinned digest.
-
-The user ran `IdentityV.app/Contents/MacOS/IdentityV --check .identityv/FineWine.app` from Terminal. The new prefix initialized. The local check log recorded execution and D3D11 exits 37/37 for x86 and 38/38 for x64. Both reported feature level 11_0. Wine logged OLE and device setup errors during initialization but all four checks completed. The game renderer is still unknown.
-
-Checked the installer with `xattr`, `curl --resolve` over HTTPS and `shasum -a 256`. The [official PC Launcher link](https://www.identityvgame.com/) points to [the overseas download](https://adl.easebar.com/d/g/idv/c/overseas?type=pc). Its [LoadingBay endpoint](https://api.loadingbay.com/app/v1/download_client/windows/mkt-h55-official/url) redirected to the same file as the installer origin metadata. A streamed download matched the original SHA-256 in Sources/Local.swift. No Windows Authenticode chain check was performed.
-
-### Diagnose LoadingBay setup — 2026-12-20
-
-The user launched the Swift app and tried Install game. The setup process ran twice and reported "This program does not support the version of Windows your computer is running." No LoadingBay installation appeared under drive_c. The prefix registry showed Windows 10 Pro build 19045 and ARM64. Read-only inspection of the Inno Setup 6.4.3 metadata using Python zlib and lzma found two x64 settings at decoded header offsets 746 and 756. The [store package](https://api.loadingbay.com/app/v1/download_client/windows) has the same settings. Both report LoadingBay 1.5.26.11. See [architecture identifiers](https://jrsoftware.org/inno-setup/documentation/topic_archidentifiers.htm). No files were patched or Windows checks overridden.
-
-### Prepare the standalone client — 2026-12-20
-
-Try the independently distributed international NetEase x86 installer in [WinGet](https://github.com/microsoft/winget-pkgs/blob/master/manifests/n/NetEase/IdentityV/2.0.0.1/NetEase.IdentityV.installer.yaml) with the same runtime and official updater. Preserve LoadingBay. Added separate installer pins, interactive setup, Terminal entry points, exit logging and per-launch DXMT log directories. The launcher requires all four guest checks for installation and play.
-
-Staged the build while the old app was open. Sharing the Swift module cache through a symlink failed with duplicate module definitions. Rebuilt with a separate cache. `./build.sh`, `./test.sh`, `bash -n 'Run Identity V.command'` and `--doctor` passed. The native double tested modified installer rejection and separate renderer logs. `./Run\ Identity\ V.command --check` correctly exited 1 in the development shell before starting Wine.
-
-### Verify the standalone installer — 2026-12-20
-
-Downloaded the official installer through HTTPS byte ranges, resuming slow transfers. Checked the complete 3,951,463,560 bytes with hashlib SHA-256 against the WinGet manifest before moving the partial file into place. `file` reported PE32 Intel 80386 Nullsoft. The rebuilt app's `--doctor` independently confirmed both installer hashes, the probe types and the runtime layout. Requested a logged-in Terminal run of `./Run\ Identity\ V.command --install-standalone`.
-
-### Install the international game — 2026-12-20
-
-The user's Terminal verified all five signatures and both hashes. The new wrapper passed all four probes and the NetEase installer exited 0. `du -sh` reported 4.2 GiB installed. `file` identified dwrg.exe as PE32+ GUI x86-64. The Start menu shortcut confirmed the executable and working directory. Used Local.saveGame and Local.game in Swift to save and verify the relative path `IdentityV2/dwrg.exe` without overwriting an existing selection.
-
-### Launch and observe the official update — 2026-12-20
-
-The user ran `./Run\ Identity\ V.command --play` from the logged-in Terminal and confirmed the update screen. All probes passed. The game's log reported DirectX 11 on Apple M3 Pro. After dwrg.exe started, the Play log recorded feature level 11_1 and MetalFX spatial upscaling from 1334 x 750 to 2668 x 1500. `lsof -nPl -p <game-pid>` showed the process using the DXMT Metal shader cache and its own DXMT logs. Raw evidence stays in the ignored logs folder.
-
-The official updater completed its first script patch, advancing the current version from 2.0.1863932 to 2.0.2614959. The next resource download started with a reported final size of 15,626.9369 MB. `df -h .` reported 61 GiB free. No account action was taken.
-
-### Pause during the resource update — 2026-12-20
-
-The user requested a pause until they report back. At 18:50:52 local time the official updater logged engine file move errors under engine_filelist.txt, then patcher_failed and state 8 (download_failed). At 18:51:09 a retry reached state 10 (verify). The cause is undetermined. Preserved a private snapshot under `.identityv/logs/*-game-update.log`. Left the game open.
-
-On resume, check the current window with the user and run `rg 'state_des:|patcher_failed|engine file move error' .identityv/prefix/drive_c/IdentityV2/log.txt | tail -15` before starting another instance. Update completion, login, input, audio, a practice match, relaunch and FPS remain unverified.
-
-### Diagnose the client version warning — 2026-12-20
-
-The user asked about the "current client version is too old" dialog. Checked the game's current and rotated logs with `rg`. The engine updater reported success after retries and the full patch reached state 4 (finish) at 20:05:01. `du -sh` showed 19 GiB installed, including 14 GiB in Documents. The 20:08 relaunch reported Cur Version 2.0.2614959, App Version 2.0.1863932 and Skip Diff. A connection succeeded before a reconnect failed. These logs do not identify the exact version requirement or prove that the version fields must match. Login remains blocked. Preserve the data while checking for a newer official PC distribution.
-
-### Check official update options — 2026-12-20
-
-Identify the next supported step for the version warning. Check the international PC distribution and compare the update evidence. Preserve the installed client and resources.
-
-### Compare installed files with the official updater — 2026-12-20
-
-Fetched the [NeoX2 updater manifest](https://h55na.update.easebar.com/pl/winuni_patch_oversea_release_force_update_neox2.plist) with curl over HTTPS. Python ElementTree and hashlib confirmed all 156 selected program and support files matched the listed MD5 values, including dwrg.exe, dwrg_version, dwrg_repair.exe and neox_engine.dll. Excluded resource archives, maps and package directories. The display version matches the manifest. A stale executable is unproven. Both recent game logs show UIConfirmForce shortly after CONNECTED.
-
-The global download still redirects to the original x64-only LoadingBay installer. The [official PC guide](https://www.identityvgame.com/pc/gw/20261015184127/img/home/pc_guide_en_9c0f8507.jpg) allows a different installation directory to retain the old client. No supported ARM64 installer was identified. Saved an [unsent support draft](identityv-support.txt). No game files or settings changed. Await a supported client or a test with the official launcher on Windows x64.
-
-### Recheck the original Windows compatibility error — 2026-12-20
-
-The user asked why the original installer error was left unresolved. Check which Windows version and architecture settings are available in the staged runtime and verify the installer's architecture requirements without changing the installation.
-
-### Confirm the LoadingBay architecture requirement — 2026-12-20
-
-`shasum -a 256 Identity_V_setup.exe` still matched the original pin. A read-only Python check mapped all 33 header strings using the [Inno Setup 6.4.3 structure](https://github.com/jrsoftware/issrc/blob/is-6_4_3/Projects/Src/Shared.Struct.pas#L89-L101). LoadingBay 1.5.26.11 specifies x64 in both architecture fields. The [installer source](https://github.com/jrsoftware/issrc/blob/is-6_4_3/Projects/Src/Setup.MainFunc.pas#L3158-L3175) checks architecture before Windows version and uses the same message for both. The installed prefix reports Windows 10 build 19045 and ARM64. The [Wine server initialization](https://github.com/wine-mirror/wine/blob/42c95e676ec8d00245af5839d39ba330dc6576d0/dlls/ntdll/unix/server.c#L1798-L1810) selects the native machine independently of the prefix bitness setting. No supported native x64 mode was identified for this ARM64 build. No new installer run or prefix change was made.
-
-### Assess a Mac-only LoadingBay option — 2026-12-20
-
-The user has no Windows machine and wants a local recommendation without a support request. Check the package contents and extraction tool compatibility before recommending an isolated launcher test.
-
-### Verify the LoadingBay payload architecture — 2026-12-20
-
-Read the supplied Inno 6.4.3 archive in memory using Python struct, zlib and lzma. The unencrypted file table contained 1,035 records. The four PE headers for LoadingBayLauncher.exe, LoadingBayService.exe, LoadingBayWeb.exe and LoadingBayUpdate.exe all reported 0x8664 (AMD64). Raw inventory and header results are in ignored local logs. No application files were deployed or executed. The presence of a service means a file-only launch may depend on setup actions.
-
-Recommend testing verified, unmodified launcher files in a separate FineWine prefix before downloading any game resources. Retain the normal agreements, official updater and login. Stop on a client refusal. The [upstream innoextract README](https://github.com/dscharrer/innoextract) lists support through 6.3.3, so verify 6.4.3 support and per-file SHA-256 before any execution. No tools were installed.
-
-### Save the LoadingBay plan for a fresh session — 2026-12-20
-
-The user requested a handoff only. Keep task 001 as historical evidence, document the Mac-only experiment in task 002 and link it from PLAN.md and AGENTS.md. Leave implementation to the next session.
-
-### Hand off the isolated LoadingBay test — 2026-12-20
-
-Created [task 002](../../tasks/002-loadingbay-handoff.md) and linked it from AGENTS.md and PLAN.md. Python checks verified local links, the original installer SHA-256 against both pins, the saved game selection and the existing executable. No LoadingBay prefix was created. `wc -l -c AGENTS.md` returned 46 lines and 4,037 bytes. Documentation only. No build, runtime test or game launch was needed. Stop here until the next session.
+[Standalone client and installer investigation](standalone-history-2026-12-20.md) covers the retired client and the decision to test the verified Loading Bay payload.
 
 ### Resume task 002 on this Mac — 2026-12-20
 
@@ -223,3 +113,136 @@ Updated PLAN.md and the launch notes. `git init -b main` created the local repos
 The user requested publication to [Identity_V_MacOS](https://github.com/lucifer0x2/Identity_V_MacOS). The public repository had no branch history. GitHub CLI authentication returned HTTP 401. The configured Git transport was SSH and `git push --dry-run origin main:main` succeeded.
 
 `git push --set-upstream origin main:main` published b9943a4. `git ls-remote --symref origin HEAD refs/heads/main` confirmed both references matched the local commit. Keep the source repository separate from the local app and game data. No release assets were uploaded.
+
+### Check the current resolution — 2026-12-21
+
+Determine whether 1080p is a limit. PLAN.md uses it as a benchmark target. Python read the saved resolution of 1334×750 from setting_data.json. `rg` checked Set render mode and MetalFX spatial upscaling in game and client logs. The latest launch used 1334×750 → 2668×1500. Earlier logs reached 1512×982 → 3024×1964. The maximum supported render resolution remains unverified. No settings changed or game launched.
+
+### Assess FineWine provenance — 2026-12-21
+
+Review the installed standalone nightly without launching it. GitHub API queries via curl confirmed the immutable 79610e8 release, marked untested, and a successful Notarize step in [run 95](https://github.com/stoicswe/FineWine/actions/runs/50476232048). The release text also describes ad hoc signing. `shasum -a 256 .build/FineWine.zip` matched GitHub and the pin. Python zipfile compared all 5,573 installed files and symlinks with zero differences or extras. `readlink` confirmed Wine Z: maps to the host root.
+
+`codesign --verify --strict` reported invalid signatures and also failed the system control /usr/bin/true with CSSMERR_TP_NOT_TRUSTED. Previous Terminal checks passed. spctl and stapler errored and syspolicy_check stalled and was stopped. Local Gatekeeper validation remains inconclusive. No source audit, runtime or security settings changes.
+
+### Reconstruct the FineWine decision — 2026-12-21
+
+Review the original choice and exposure after execution. Recovered assistant messages, `git show b9943a4:PLAN.md` and task 001 identify macOS 26, ARM64 Wine, FEX x86/x64 and DXMT without Rosetta as the selection criteria. The earlier launcher security review concerned a different project. No documented independent FineWine security assessment before execution was found.
+
+`rg` on preserved logs confirmed a failed development check at 18:20 and valid on-disk signatures in Terminal at 18:21 before guest tests on December 20. Python checked nine current user and system LaunchAgent and LaunchDaemon plists. None referenced the selected names or showed changes from 18:00 to 00:30 local time. `log show` could not connect to logd. These limited checks cannot establish whether data left the host. No runtime or game started during review.
+
+### Review FineWine source and external inputs — 2026-12-21
+
+Audit fork 1469f5b and the earlier installed nightly source 79610e8 for suspicious behavior and external references. Keep the fork read-only. See the [report](finewine-audit-2026-12-21.md) and [source inventory](finewine-sources-2026-12-21.csv).
+
+Git, rg, Python and nm checks found a clean fork 39 commits ahead, upstream update feeds, optional Patcher telemetry, prebuilt dependencies and host integration. No clear theft or unauthorized upload was identified in the reviewed code. No dynamic testing or binary equivalence proof. Python verified the inventory structure, all 62 fork lock settings, 148 license entries and both revision IDs. The generated CSV has 266 lines. No app, build or workflow was run.
+
+### Separate the fork and remove upstream updates — 2026-12-21
+
+Remove remote app and runtime updates, upstream integrations and IdentityV's original release downloader. Keep game updates and local data intact. Import upstream changes only on explicit request. Record the third-party approval rule globally for Codex and Claude Code.
+
+### Verify local-only application updates — 2026-12-21
+
+Removed IdentityV's acquisition code and rebuilt the launcher. The existing local runtime and game were preserved. The fork now has distinct identifiers, default app data and shortcut locations, no original release feed, no Patcher reporting or remote payload fallback, and manual release triggers. The existing license catalog was reconciled locally after verifying the four lock additions reuse the same compiler archive. Both global instruction files were read back with the approval rule. No commit or publication.
+
+`./build.sh`, `./test.sh`, shell syntax checks, `git diff --check` in both trees and `plutil -lint` on 14 localization files passed. The fork's `python3 -I tests/check-local-fork.py` passed five tests. Isolated `swift build` runs produced both ARM64 debug executables with compiler warnings. A SwiftUI focused value key replaced an unavailable macro. `diff -qr` matched staged to local sources. A temporary Swift harness passed ten assertions for launch URLs, paths, Steam handoff and metadata. The three binaries had no matches for the reviewed updater, reporting and upstream strings.
+
+Both selected `swift test` runs stopped at missing XCTest in Command Line Tools. No runtime rebuild, deployment, launch or network behavior test. The previous audit describes the original snapshots. The fork still uses external build inputs. No new dependency was installed.
+
+Length review of inherited code above 200 lines follows. Keeping the edits local avoids unrelated restructuring of UI, runtime, CI and test modules. The new policy check and build metadata file are under 100 lines.
+
+- Over 350 lines — AppModel, PatcherEngine, MainWindow, SteamPlay, SteamPlayTests, collect-licenses, AutomatedSetupView, AutomatedSetup, AboutSettings, ContentView, AppAlias, FineWineApp, RuntimeTests, MenuBarView, announce-discord-release and AutomatedSetupTests.
+- 251–350 lines — ShellViews, both build-app scripts, PrefixDrives and post-bluesky-thread. 201–250 lines — RuntimeRegenerator and SteamToolChoiceTests.
+
+### Build a local FineWine replacement — 2026-12-21
+
+Build the local fork for IdentityV, verify the selected runtime and retain the installed bundle for rollback before switching. Keep installers, game files and prefixes intact. Confirm approval for unverified build inputs before use.
+
+### Verify the offline FineWine app and identify the runtime blocker — 2026-12-21
+
+Built the local 1469f5b working tree in private staging under .build with SwiftPM release mode and the fork's build-app.sh (BUNDLE_RUNTIME=0, SKIP_TESTS=1, no XCTest in Command Line Tools). Only the staged packaging commands used SwiftPM's --disable-sandbox for the nested sandbox restriction. diff -qr and cmp verified source and package parity. Swift emitted concurrency warnings. The five check-local-fork.py tests passed. codesign --verify --strict, lipo -archs and plutil confirmed ad hoc signing, ARM64 only and the fork identifier. Eight selected updater and reporting strings were absent from the executable. Logs retained locally.
+
+xcode-select -p and xcodebuild -version showed only Command Line Tools. xcrun could not locate metal or metallib for DXMT. MoltenVK needs full Xcode. Other missing tools include CMake, Ninja, Meson, LLD, llvm-config and osslsigncode. df -h showed 39 GiB free. Awaiting third-party input approval. The app-only build cannot replace IdentityV's Wine runtime. No downloads, Wine execution, game launch or changes to the active 79610e8 installation.
+
+### Retire the outdated standalone Identity V client — 2026-12-21
+
+The user requested removal of the client that displayed the version warning. Check the old selection, Wine registry, desktop link and separate Loading Bay paths. Preserve the standalone prefix offline, both installers, historical logs, runtime, original distribution and playable copy.
+
+### Verify standalone removal — 2026-12-21
+
+The IdentityV2 game directory and selection were already absent. strings and rg identified the orphaned desktop link and Wine entries for IdentityV2. lsof found no open files in the old prefix. After checking independent C: mappings, moved the desktop link and renamed the standalone prefix into the ignored .identityv/retired-standalone-20261221 directory (1.0 GiB). The previous active paths are absent. The prefix retains its inode and the shortcut retains its SHA-256.
+
+shasum -a 256 -c matched the Loading Bay selection, launcher, both dwrg.exe files, runtime manifest and both installers. find counted 444 files in the original distribution. No runtime or game process was started. The launcher still supports a fresh standalone installation.
+
+### Assess the locked runtime sources — 2026-12-21
+
+Review the fork's lock and build scripts, public release metadata and advisories before deciding whether to trust the build inputs.
+
+### Verify selected FineWine pins and note remaining risks — 2026-12-21
+
+Parsed 62 settings. GitHub release links matched the FEX, MoltenVK, mtld3d and llvm-mingw commit IDs. Published SHA-256 values matched the locked [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases/expanded_assets/20261202) and [SDL2](https://github.com/libsdl-org/SDL/releases/expanded_assets/release-2.32.10) archives. These were metadata comparisons only. Direct curl requests to the GitHub API failed DNS resolution. Other pins and actual artifact contents remain unverified in this check.
+
+rg found prebuilt inputs, lock overrides, version-only pip installs and GLib subprojects referenced by tag or branch. strings on the installed nightly identified libgstogg 1.24.4 and GnuTLS 3.8.3. Check vendor backports against [GStreamer SA-2024-0026](https://gstreamer.freedesktop.org/security/sa-2024-0026.html) and [GnuTLS advisories](https://www.gnutls.org/security-new.html) before trusting these versions. No proof of exposure or compromise. No dependency download, installation, execution or approval.
+
+### Prepare the minimal locked FineWine build — 2026-12-21
+
+Add a dedicated ARM64 Identity V build in the fork. Pin source revisions, tools, archives and Python wheels. Separate acquisition from compilation, omit unused components, and verify the policy offline before attempting an approved build. Preserve the active runtime and both Loading Bay trees.
+
+### Verify pins and stop before compilation — 2026-12-21
+
+The user approved the listed sources and Apple toolchain for this build. Automatic review initially rejected the direct GNU mirror. After explicit approval for FreeType 2.15.0 on download-mirror.savannah.gnu.org and mirror.accum.se, the staged archive matched. The requested [Xcode 26.6](https://developer.apple.com/documentation/xcode-release-notes/xcode-26_6-release-notes) build 17F113 uses SDK 26.5 build 25F70. Metal tools are resolved through that Xcode installation.
+
+In the fork, see scripts/identityv/README.md. Fixed source IDs, exact Homebrew versions and bottle hashes, four wheel hashes and seven archive hashes. The minimal path drops the optional graphics stacks, Steam bridge, Mono and GStreamer. GnuTLS 3.8.14 needs separate libtasn1, now pinned to 4.21.0. objdump -p on the client engine identified Media Foundation, D3D9 and OpenGL imports. Check actual media playback before deployment.
+
+dig and curl --resolve with TLS verification worked around resolver failures without changing system DNS. Compared all eight commit IDs with public API metadata. Verified 18 cached bottles, staged and rehashed seven archives and four wheels. A sandbox smoke test blocked a sibling file read and loopback connection, compiled an empty ARM64 program, and installed the wheels in a temporary venv. pip check passed. bash -n and git diff --check passed. python3 -I -B tests/check-local-fork.py passed 5 tests and tests/check-identityv-build.py passed 12. Private outputs are in the ignored build trees.
+
+scripts/build-finewine.sh identityv build stopped at preflight. Apple requires an authenticated download. No full Xcode, metal or metallib was found. Homebrew install --dry-run failed resolving the logged-in user in this shell. Eight cached tools remain uninstalled. No full source checkout, runtime compile, deployment or game execution. Resume after the Xcode download and supported Homebrew installation in the login session. Keep the current nightly unchanged.
+
+All new handwritten modules are under 200 lines. Inherited scripts retained their existing structure to keep changes focused. build-dxmt and build-mtld3d exceed 250 lines. build-finewine-deps, build-finewine-runtime, build-kosmickrisp and build-steam-bridge exceed 350 lines.
+
+### Resume the locked runtime after Xcode installation — 2026-12-21
+
+Verify Xcode and Metal, prepare the approved locked tools and source trees, and build and test as far as the host permits. Preserve the existing runtime until the candidate passes verification.
+
+### Verify Metal and start offline compilation — 2026-12-21
+
+The development shell could not reach Apple's asset service, resolve the Homebrew account or open Terminal. The user ran the local preparation command in Terminal. The Metal download and eight keg installs succeeded. The final xcrun shim still reported a missing compiler. The fork now checks the mounted system component 17F109 and both compiler and linker version 32023.883. A shader compiled and linked through the private xcrun adapter inside the sandbox. The Identity V host check passed for Xcode 17F113, SDK 25F70 and 18 kegs and bottles.
+
+The user approved seven specific submodules. Git fetch with HTTPS resolution overrides, git fsck --strict and the cache-git recheck passed for all eight parent revisions and seven gitlinks. No recursive pulls. The offline stage imported fresh packs and checked the tree contents. A disposable patch test applied 178 Wine, 23 FEX, 21 DXMT and 54 Mesa patches, with a whitespace warning in Wine. Retained the logs and removed only the test copies. Swift test passed 7 selected tests per app under Xcode, with compiler warnings. The two Python suites passed 5 and 14 tests. Started the isolated build and its independent DXMT LLVM stage in parallel.
+
+### Isolate pkg-config and restart Wine — 2026-12-21
+
+The initial Wine configure probe discovered installed FFmpeg 9.1 through the default pkg-config search. Stopped make before packaging and isolated the object tree. Set PKG_CONFIG_LIBDIR, --without-ffmpeg and --without-gstreamer and reject host media flags before compiling. The new source configuration in a fresh object directory showed empty host FFmpeg and GStreamer flags, HAVE_FFMPEG undefined and no Homebrew paths in config.log. Windows FFmpeg sources remain part of the pinned Wine tree. Added a final load command check for host paths and media libraries.
+
+GMP, Nettle, libtasn1, GnuTLS, FreeType, SDL2 and LLVM 15 built offline. ./test.sh passed with the new Xcode. SwiftPM release and app-only packaging passed with the fork identifier, ARM64 and strict ad hoc signature verification. No live switch.
+
+### Pause the locked build and prepare Task 003 — 2026-12-21
+
+At the user's request, stop work and leave [Task 003](../../tasks/003-locked-finewine-handoff.md) for another session. Wine built cleanly, 43 native files passed compatibility checks, cmp matched both FEX outputs and both DXMT builds finished. SPIRV-LLVM-Translator configuration failed on a missing shared target after the static install. The local pkg-config check found 2026.4.1 only with the private dependency path. No build process remains active. No candidate launch, runtime replacement or prefix change. Verified handoff shell syntax with bash -n.
+
+### Resume Task 003 — 2026-12-21
+
+Reuse Wine, FEX and DXMT. Resolve static SPIRV-Tools discovery, finish KosmicKrisp, package and verify the candidate on disposable data. Keep the nightly active pending live checks. Both fork policy suites passed before edits (5 and 15 tests).
+
+### Build the static translator for Task 003 — 2026-12-21
+
+Scoped PKG_CONFIG_LIBDIR to the private dependency prefix and cleared PKG_CONFIG_PATH for the translator call. The handoff's isolated resume command passed host checks. CMakeCache.txt showed SPIRV_TOOLS_FOUND=1, version 2026.4.1 and three private .a paths. Ninja installed libLLVMSPIRVLib.a. No dylib remained in the SPIR-V lib folder. All four pinned wheels installed locally and 54 Mesa patches applied. The sandbox denied xcrun cache writes outside the build tree.
+
+Both Python suites passed again. bash -n, both git diff --check runs, ./test.sh and seven selected FineWine Swift tests passed. diff -qr and cmp matched staged sources, tests, packaging scripts, resources, Package.swift and the disposable launcher. Archived the closed standalone investigation above.
+
+### Package Task 003 and defer live testing — 2026-12-21
+
+The user locked the screen and will test later. Meson and Ninja completed all 592 steps. The full KosmicKrisp load test created a Vulkan 1.4.370 device on Apple M3 Pro. The sandboxed checks and independent runs of check-runtime-compat.sh and verify.py passed for 44 Mach-O files plus the driver. No unexpected host libraries, media links, components or external symlinks were found. cmp matched both FEX and six DXMT DLLs to their build outputs.
+
+Packaged FineWine.app with build-app.sh under Xcode 26.6, BUNDLE_RUNTIME=required, local channel, 1469f5b-local, ad hoc signing and no notarization. Ran selected XCTest cases separately with SKIP_TESTS=1 for packaging. Preserved the GUI-only bundle. diff -qr and cmp confirmed the packaged runtime and three lock files. codesign --verify --strict and lipo passed for all 45 ARM64 runtime binaries. Both launchers and the candidate app passed strict verification. The real --doctor passed with the explicit candidate path and both installer hashes.
+
+cp -cR created a separate APFS working copy. All 723 files had matching paths and sizes and distinct inodes. Before and after inventories matched for the live launcher, working copy and 444 originals. shasum -a 256 -c matched the live selection, runtime manifest and both selected executables. The ignored .build/Test-003.command passed bash -n, --doctor and synthetic routing checks after correcting the fixture's expected single-dash UI argument. The inherited build-kosmickrisp.sh is 583 lines. Kept the two-line fix next to its static dependency removal to avoid unrelated restructuring.
+
+Stop before guest execution per user request. No Wine prefix was created for the candidate. The nightly remains active. See [Task 003](../../tasks/003-locked-finewine-handoff.md) for test commands. Both guest architectures, D3D11, login, video, audio, input, training, relaunch and performance remain unverified on this build.
+
+### Publish Task 003 source changes — 2026-12-21
+
+The user requested commit and push after the build. Record the local fork and the IdentityV launcher changes on feature branches. Keep bundles, private build paths, test data, installers, runtime and raw logs local.
+
+### Verify Task 003 source publication — 2026-12-21
+
+Pushed FineWine 6ddd8fe to feature/identityv-locked-runtime and IdentityV 2318d74 to feature/gamepad-mapping. git ls-remote matched both source commits. Both staged diff checks, bash -n, the fork's Python suites (5 and 15 tests) and ./test.sh passed. The final documentation commit records the source inventory, audit, archived history and handoff. No main branch update, release or live switch. Continue with user testing after unlock.

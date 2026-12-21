@@ -28,16 +28,17 @@ Write project files, handoffs and technical notes in English.
 - Append dated entries to `docs/agents/LOG.md` at assignment, result, blocker and stopping points. Use a level-three heading with the task name and ISO date. Link longer reports.
 - Around 300 log lines, move rejected decisions to `docs/REJECTED-APPROACHES.md` and prune closed entries. Keep external memory limited to pointers and durable facts.
 
-## Current status — 2026-12-20
+## Current status — 2026-12-21
 
+- [Task 003](tasks/003-locked-finewine-handoff.md) built and packaged the local runtime. Full Vulkan device creation and static checks passed. The user will run `./.build/Test-003.command` after unlocking. Keep the nightly active until live checks pass. Import upstream changes only on explicit request.
 - [Task 002](tasks/002-loadingbay-handoff.md) reached training on the APFS working copy. The user reports working gameplay. Keep both the clone and the original 444 verified files.
 - The updated client reconnected after one timeout and quit from the Dock with status 0. See the log for latency, graphics and audio warnings. A full match and sustained FPS remain unverified.
 - The user approved A + C without Rosetta. Use native ARM64 Wine and FEX only. Preserve the supplied installer.
 - Build with `./build.sh` and verify with `./test.sh`. The local Git repository excludes the app, runtime, game, installers and logs. Keep IdentityV.app beside .identityv.
-- Use Finder or logged-in Terminal for real runs. Signatures and all four probes passed here. The development shell logged nodrv_CreateWindow on real UI startup.
+- Use Finder or logged-in Terminal for real runs. All four probes passed on the nightly. The new candidate still needs them. The development shell previously logged nodrv_CreateWindow on UI startup.
 - The original setup excluded ARM64 Windows. The verified 1.5.26.11 payload is deployed under .identityv/loadingbay. KosmicKrisp resolved a startup stall. The launcher update check matched. LoadingBayService reached RUNNING in Wine.
 - Select Loading Bay → Play Identity V or use `./Run\ Identity\ V.command --client` for the working copy. Open Loading Bay or --loadingbay uses the launcher, which still stalls at AriaDownloader. Keep launcher status intact.
-- The standalone game and selection were removed before the user reversed that request. Keep its prefix and both installers. No local APFS snapshot was found. See docs/agents/LOG.md.
+- The outdated standalone client is retired. Keep its inactive prefix and desktop link under .identityv/retired-standalone-20261221 and preserve both installers. See docs/agents/LOG.md.
 
 ## References
 

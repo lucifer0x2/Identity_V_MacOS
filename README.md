@@ -14,7 +14,7 @@ The standalone x64 game completed its official update but displayed a client ver
 
 Open **IdentityV.app** in Finder and click **Play Identity V**. The installed game uses one working copy, Wine prefix and log folder for all three **Graphics** modes. The first launch uses **SUPER** at 100% on the full frame. The app remembers OFF, ON or SUPER, strength and split view. Keep the launcher open to change modes from the IDV menu. Anime4K and NNAO remain in the optional trials.
 
-Keep the app beside `.identityv`. The installed [SUPER runtime](docs/native-super.md#data-and-compatibility) lives in `.identityv/Runtime-SUPER`. The build copies the original game icon from the installed dwrg.app when available. The runtime, icon and game data stay local.
+Keep the app beside `.identityv`. Its `.identityv/FineWine.app` contains the local ARM64 fork and [SUPER runtime](docs/native-super.md#data-and-compatibility). The launcher displays **FineWine fork · ARM64 + FEX** when it recognizes this build. Run `IdentityV.app/Contents/MacOS/IdentityV --doctor` to see the runtime ID. The build copies the original game icon from the installed dwrg.app when available. The runtime, icon and game data stay local.
 
 Double-clicking **SUPER Identity V.command** or **Run Identity V.command** opens the same installed app. For direct play from Terminal, run
 
@@ -139,7 +139,7 @@ The installer is interactive. Choose a new folder under C: and review any agreem
 ## First launch
 
 1. Keep `IdentityV.app` and `Identity_V_setup.exe` together in this writable project directory. Open the app in Finder.
-2. Select **Choose…** to use a trusted local ARM64 app bundle or runtime folder. The default layout is `.identityv/FineWine.app/Contents/Resources/Runtime`. The launcher has no runtime download or update service. Check the origin of any existing bundle before use. The game updater is independent.
+2. The installed `.identityv/FineWine.app` takes precedence over saved runtime paths. Use the local Identity V fork with SUPER in this slot. Before installing the bundle, **Choose…** can select a trusted runtime for setup. The launcher has no runtime download or update service. The game updater is independent.
 3. **Run checks** starts Wine with the dedicated prefix. It runs four tests, checking guest execution and hardware Direct3D 11 device creation separately for x86 and x64. A successful device test does not identify the active renderer or prove that the game works. Review **Logs** if the checks fail. No checks alter system security settings.
 4. **Install game** offers the standalone package when present and the original LoadingBay package for diagnostics. Both paths verify the selected installer and run all four guest checks. LoadingBay requests an [Inno Setup log](https://jrsoftware.org/inno-setup/documentation/topic_setupcmdline.htm) in the prefix's Windows TEMP directory. Wine can access your Mac files.
 5. Use **Choose .exe…** to select the installed official launcher under `.identityv/prefix/drive_c`. **Play** repeats the four checks and starts the selected launcher in its own directory. Follow the normal update and account login flow. When the default Z: mapping exists, the wrapper requests DXMT logs in a separate `.identityv/logs/*.dxmt` folder for each launch. Check for the game's own executable name. An empty folder or a launcher log cannot confirm the game's renderer.

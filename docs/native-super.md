@@ -20,13 +20,18 @@ The main game saves these settings in its Loading Bay working copy’s C: drive.
 
 ## Data and compatibility
 
-The main app uses `.identityv/loadingbay/prefix` and the color-only phase 2 runtime in `.identityv/Runtime-SUPER`. The original nightly remains in `.identityv/FineWine.app`. Only the runtime was copied. The main app keeps the existing game data and account settings in the Loading Bay prefix. The diagnostic trials retain their own settings.
+The main app uses the existing `.identityv/loadingbay/prefix` and the local fork at `.identityv/FineWine.app`. The game, controller, launcher, maintenance tools and generated Wine program links share the embedded runtime. The installed bundle takes priority over any earlier runtime preference. The separate diagnostic trials retain their own settings and explicit runtime paths.
 
-To reproduce the local runtime installation on APFS with the same verified phase 2 trial available, quit the launcher and game first. Run the following from the project root.
+The installed fork has bundle ID `io.github.lucifer0x2.FineWine`, channel `local` and a Task 003 GUI built as `1469f5b-local`. The runtime ID is `finewine-12.0-rc1-idv-9548c1c9b04b-super-v2`. Its only differences from the locked Task 003 runtime are the SUPER manifest and ARM64X D3D11 DLL. The launcher checks the installed bundle ID, channel, source lock field, runtime ID and graphics mode. Wine startup also checks the app, loader and server signatures.
+
+To reproduce the bundle, stage a private copy of the verified Task 003 app. In its `Contents/Resources/Runtime`, copy `runtime.json` and `lib/dxmt/aarch64-windows/d3d11.dll` from the verified phase 2 runtime. Compare the entire resulting runtime with the phase 2 tree, ad hoc sign the staged app again and run the fork's locked verification. Switch the bundle only with the game, helpers and FineWine closed. Check the generated program links under the prefix point inside the installed bundle.
+
+The old nightly, separate Runtime-SUPER and three replaced link targets are retained under `.identityv/rollback-20261221`. Returning to the previous layout also requires the launcher from before the fork switch. Keep the archive private. Verify the installed build with the following commands and **Tools → Run checks**.
 
 ```sh
-test ! -e .identityv/Runtime-SUPER && cp -cR .build/super-trial/Runtime .identityv/Runtime-SUPER
-IdentityV.app/Contents/MacOS/IdentityV --doctor "$PWD/.identityv/Runtime-SUPER"
+codesign --verify --deep --strict .identityv/FineWine.app
+IdentityV.app/Contents/MacOS/IdentityV --doctor
+./SUPER\ Identity\ V.command --status
 ```
 
 The archived phase 2 trial uses a separate bundle identifier, runtime and Wine prefix under the ignored `.build/super-trial`. [Preparation](../Tools/Render/clone-prefix.py) locks the idle training client directory and checks for open files before cloning the prefix with APFS. It includes registry files, the Windows user profile and the working game. Wine regenerates local app wrappers because their links point into the old runtime. C: resolves inside the new prefix. Z: still maps to the host root. The clone contains private account data. Keep it local and avoid sharing the logs.

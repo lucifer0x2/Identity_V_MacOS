@@ -24,6 +24,7 @@ struct Runner {
             try? log.write(contentsOf: Data((text + "\n").utf8))
         }
         note("ARM64 • \(ProcessInfo.processInfo.operatingSystemVersionString) • MSync requested: \(sync)")
+        if runtime.installedFork { note("FineWine local fork · " + Runtime.forkID) }
         let probes = [("386", UInt16(0x14c), Int32(37)), ("amd64", 0x8664, 38)]
         for (name, arch, status) in probes {
             let probe = local.resources.appendingPathComponent("check-\(name).exe")

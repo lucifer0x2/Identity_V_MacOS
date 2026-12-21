@@ -23,11 +23,11 @@ struct Local {
         state.appendingPathComponent("installers/identityv_setup_neox2_oversea_release_240912.exe")
     }
     var resources: URL { root.appendingPathComponent("IdentityV.app/Contents/Resources") }
+    var runtime: URL { state.appendingPathComponent("FineWine.app/Contents/Resources/Runtime") }
     var gameRuntime: URL? {
-        let path = state.appendingPathComponent("Runtime-SUPER")
-        return loadingBay && FileManager.default.fileExists(atPath: path.path) ? path : nil
+        // Trials have their own explicit runtime and no installed FineWine bundle.
+        FileManager.default.fileExists(atPath: state.appendingPathComponent("FineWine.app").path) ? runtime : nil
     }
-    var runtime: URL { gameRuntime ?? state.appendingPathComponent("FineWine.app/Contents/Resources/Runtime") }
 
     func selectedRuntime(_ saved: String?) -> URL {
         if let gameRuntime { return gameRuntime }

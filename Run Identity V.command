@@ -11,12 +11,7 @@ if [[ $# == 0 && -f "$profile/loadingbay/prefix/drive_c/IDV-Check/dwrg.exe" ]]; 
     exec open "$PWD/IdentityV.app"
 fi
 case "${1:-}" in
-    --check-loadingbay|--loadingbay|--client)
-        if [[ -d "$profile/Runtime-SUPER" ]]; then
-            runtime="$profile/Runtime-SUPER"
-            bundles=("$PWD/IdentityV.app")
-        fi
-        profile="$profile/loadingbay" ;;
+    --check-loadingbay|--loadingbay|--client) profile="$profile/loadingbay" ;;
 esac
 logs="$profile/logs"
 [[ ! -L "$PWD/.identityv" && ! -L "$profile" && ! -L "$logs" ]] || exit 1

@@ -17,16 +17,30 @@ extension CoreTests {
         try require(game.resources.path == standalone.resources.path, "one set of launcher helpers")
         try reject("discovery cannot authorize a modified client") { _ = try game.client() }
         try require(game.selectedRuntime("/saved").path == "/saved", "preserve runtime before installation")
-        let path = bay.state.appendingPathComponent("Runtime-SUPER")
+        let app = bay.state.appendingPathComponent("FineWine.app")
+        let path = Runtime.locate(in: app)
+        try fm.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fm.copyItem(at: fixture.root, to: path)
-        try reject("basic runtime in the SUPER directory") { _ = try Runtime(path) }
+        try reject("basic runtime in the fork") { _ = try Runtime(path) }
         let manifest = path.appendingPathComponent("runtime.json")
         let dxmt = ["dllPath": "lib/dxmt", "nativeControl": "v1", "nativeComparison": "v2"]
-        var config: [String: Any] = ["graphics": ["dxmt": dxmt]]
+        var config: [String: Any] = ["graphics": ["dxmt": dxmt], "id": Runtime.forkID,
+                                     "sourceLockSHA256": Runtime.forkLock]
         try JSONSerialization.data(withJSONObject: config).write(to: manifest)
+        func writeInfo(_ identifier: String, _ channel: String) throws {
+            let metadata = ["CFBundleIdentifier": identifier, "FineWineChannel": channel]
+            try PropertyListSerialization.data(fromPropertyList: metadata, format: .xml, options: 0)
+                .write(to: app.appendingPathComponent("Contents/Info.plist"))
+        }
+        try writeInfo("io.github.stoicswe.FineWine", "local")
+        try reject("original bundle with a fork manifest") { _ = try Runtime(app) }
+        try writeInfo("io.github.lucifer0x2.FineWine", "nightly")
+        try reject("nightly channel") { _ = try Runtime(path) }
+        try writeInfo("io.github.lucifer0x2.FineWine", "local")
         let runtime = try Runtime(game.runtime)
+        try require(runtime.installedFork, "recognize the local fork")
         try require(game.selectedRuntime("/saved").path == path.path, "use the installed runtime for play")
-        try require(standalone.runtime.path != path.path, "preserve standalone runtime")
+        try require(standalone.selectedRuntime("/old").path == path.path, "doctor uses the same fork")
         let env = runtime.environment(game, hud: false, sync: true)
         try require(env["WINEPREFIX"] == bay.prefix.path, "one Wine prefix")
         let panel = try NativeRender(game, runtime: runtime)
@@ -36,6 +50,10 @@ extension CoreTests {
         try require(try command.current() == .off, "respect saved OFF")
         try command.select(.on, strength: 75, split: true)
         try require(try panel.settings().summary == "ON 75% · OFF left", "share graphics controls")
+        config["sourceLockSHA256"] = "other"
+        try JSONSerialization.data(withJSONObject: config).write(to: manifest)
+        try reject("unrelated source lock") { _ = try Runtime(app) }
+        config["sourceLockSHA256"] = Runtime.forkLock
         config["environment"] = ["DXMT_IDV_DEPTH": "flow"]
         try JSONSerialization.data(withJSONObject: config).write(to: manifest)
         try reject("experimental depth in the main game") { _ = try Runtime(path) }

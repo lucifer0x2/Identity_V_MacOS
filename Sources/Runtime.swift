@@ -11,6 +11,9 @@ struct Runtime {
     let nativeGraphics: Bool
     let nativeDetail: Bool
     let defaults: [String: String]
+    static let forkLock = "9548c1c9b04bf1df363496ee1145bc27d6f57be870905da3eae80a24ce8f0713"
+    static let forkID = "finewine-12.0-rc1-idv-9548c1c9b04b-super-v2"
+    let installedFork: Bool
 
     static func locate(in selected: URL) -> URL {
         selected.pathExtension == "app" ? selected.appendingPathComponent("Contents/Resources/Runtime") : selected
@@ -62,10 +65,17 @@ struct Runtime {
             && graphics["dxmt"]?["nativeSSAO"] as? String == "v1"
         nativeGraphics = nativeSSAO && graphics["dxmt"]?["nativeGraphics"] as? String == "v1"
         nativeDetail = nativeGraphics && graphics["dxmt"]?["nativeDetail"] as? String == "v1"
-        if location.lastPathComponent == "Runtime-SUPER" {
-            guard location.standardizedFileURL.path == root.path, nativeComparison, !nativeSSAO,
-                  defaults["DXMT_IDV_DEPTH"] == nil else {
-                throw Problem("The installed game runtime must be the color-only SUPER build.")
+        let selected = Self.locate(in: location).standardizedFileURL
+        installedFork = selected.path.hasSuffix("/.identityv/FineWine.app/Contents/Resources/Runtime")
+        if installedFork {
+            let info = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Info.plist")
+            guard selected.path == root.path, nativeComparison, !nativeSSAO, defaults["DXMT_IDV_DEPTH"] == nil,
+                  json["id"] as? String == Self.forkID, json["sourceLockSHA256"] as? String == Self.forkLock,
+                  let metadata = try PropertyListSerialization.propertyList(from: Data(contentsOf: info),
+                                                                          format: nil) as? [String: Any],
+                  metadata["CFBundleIdentifier"] as? String == "io.github.lucifer0x2.FineWine",
+                  metadata["FineWineChannel"] as? String == "local" else {
+                throw Problem("The installed game requires the local Identity V FineWine fork with SUPER.")
             }
         }
         func requireModule(_ file: URL) throws {

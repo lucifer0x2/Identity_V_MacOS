@@ -39,12 +39,14 @@ struct LauncherView: View {
     }
 
     var body: some View {
+        let runtime = try? Runtime(runtimeURL)
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52)
                 VStack(alignment: .leading) {
                     Text("Identity V").font(.title.bold())
-                    Text("Apple Silicon   /   ARM64 Wine + FEX").foregroundStyle(.secondary)
+                    Text(runtime?.installedFork == true
+                         ? "FineWine fork · ARM64 + FEX" : "Apple Silicon · ARM64 Wine + FEX").foregroundStyle(.secondary)
                 }
                 Spacer()
                 Menu("Tools") {
@@ -73,7 +75,7 @@ struct LauncherView: View {
                 setup.disabled(busy)
                 Divider()
             }
-            if local.loadingBay, let control = try? NativeRender(local, runtime: Runtime(runtimeURL)) {
+            if local.loadingBay, let runtime, let control = try? NativeRender(local, runtime: runtime) {
                 NativePanel(control: control).id(runtimeURL)
                 Divider()
             }

@@ -23,7 +23,8 @@ enum Command {
                     guard type == (name == "386" ? 0x14c : 0x8664) else { throw Problem("Wrong probe architecture.") }
                     print("Windows \(name) probe present")
                 }
-                _ = try Runtime(selected(local, args))
+                let runtime = try Runtime(selected(local, args))
+                if runtime.installedFork { print("FineWine local fork · " + Runtime.forkID) }
                 print("Runtime layout passed. Use --check for execution.")
             case "--check", "--install-standalone", "--play", "--check-loadingbay", "--loadingbay", "--client":
                 guard args.count <= 2 else { throw Problem("Expected at most one runtime path.") }

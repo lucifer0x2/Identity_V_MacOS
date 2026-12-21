@@ -246,3 +246,17 @@ The user requested commit and push after the build. Record the local fork and th
 ### Verify Task 003 source publication — 2026-12-21
 
 Pushed FineWine 6ddd8fe to feature/identityv-locked-runtime and IdentityV 2318d74 to feature/gamepad-mapping. git ls-remote matched both source commits. Both staged diff checks, bash -n, the fork's Python suites (5 and 15 tests) and ./test.sh passed. The final documentation commit records the source inventory, audit, archived history and handoff. No main branch update, release or live switch. Continue with user testing after unlock.
+
+### Investigate DLSS 5 feasibility — 2026-12-21
+
+Created `research/dlss5-feasibility` from `feature/gamepad-mapping` at 1160033. Compare NVIDIA's neural rendering path and community implementations against the M3 Pro, the updated client and DXMT. Record evidence, constraints and a testable recommendation in `docs/dlss5-feasibility.md` and this log. Keep Task 003 pending and preserve the live setup.
+
+### Verify DLSS and MetalFX paths — 2026-12-21
+
+`rg --files`, `objdump -p`, `rg -a` and Python checked 723 working files, two PE import tables, engine strings, nightly exports and both runtime bundles. Five NeoX logs recorded failed NGX initialization. The engine contains D3D11 Super Resolution names. No DLSS 5 NR path was established. The nightly includes the MetalFX bridge. Task 003 excludes it. See [DLSS 5 feasibility](../dlss5-feasibility.md) for the source comparison and test sequence.
+
+Native Swift MetalFX support checks passed. Running `swift -module-cache-path "$PWD/.build/clang" .build/dlss5.*/temporal.swift` on synthetic color, depth and motion completed six temporal dispatches at 720p to 1080p. All six RGB readbacks passed. Kept the one-off probe and raw output private under `.build`. `./test.sh` passed Go tests and vet, Swift checks, seven Python tests and ARM64 bundle verification. Local links resolved. Source and documentation checks with curl returned HTTP 200. The community experiment was read via web.
+
+### Stop after the DLSS 5 assessment — 2026-12-21
+
+No model input was present in the checked packages. No community executable, Wine, game or capture session was started. NR inference, temporal SR in the game, latency and sustained performance remain unverified. The active profile, installers and Task 003 trial remain unchanged.

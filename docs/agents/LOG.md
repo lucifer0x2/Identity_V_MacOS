@@ -265,3 +265,15 @@ Copied the full loadingbay directory into private staging under Application Supp
 ./build.sh staged the embedded fork runtime and notices. Installed an independent copy at /Applications/IdentityV.app without replacing an existing app. Diff, strict deep signatures, plutil, --doctor, icon, original hashes and internal runtime symlinks passed. Opened the installed app and ran Tools → Run checks. All four execution and D3D11 probes passed at feature level 11_0. The new log was in Application Support and retained the menu builder and Bluetooth warnings. --status showed SUPER 100% full frame outside the workspace sandbox, which blocks opening that control for writing. Original backup remained unchanged. No game, login or second Mac test.
 
 Added GameSetup and GameImport for first run with an existing trusted client folder. The regular shortcut and Tools/StageGame.py use the live profile. ./test.sh passed Go, Swift, menu, controls, synthetic relocation and import protection tests before the usual MTLCompilerService error 141. Separate Configure and Service checks, 23 Python tests, bash -n, git diff --check and wc -l -c AGENTS.md passed. Changed code stays within 200 lines per file. Evidence and one-time copy utilities are private in .build/portable. The local ad hoc build has no notarization.
+
+### Remove the extra pre-update distribution — 2026-12-21
+
+The user explicitly requests removal of the 16.39 GiB pre-update copy in Application Support. Compare the 444 files against the original workspace backup first. Keep IDV-Check, Loading Bay itself, settings, installers and the backup intact. Verify disk usage and the active client after removal.
+
+### Verify duplicate removal and stop — 2026-12-21
+
+The first size guard stopped before deletion due to a mistyped expected byte count. Measured both directories independently. They each contained 444 files and 17,602,266,736 bytes. The local cleanup script compared all files byte for byte and checked for open files with lsof before removing only the pre-update directory in Application Support. The backup inventory, active client inventory and pinned dwrg.exe SHA-256 matched after removal. du -sk for the active profile dropped from 41,795,016 to 24,605,244 KiB. df -k showed 50,358,508 KiB available. Raw evidence remains in .build/portable/remove-duplicate.log. No launcher changes or game launch.
+
+### Prepare the current branch for publication — 2026-12-21
+
+The user requested a commit and push of feature/task-004-native-super. Reviewed the six unpublished commits and the remaining documentation changes. git diff --check passed against the upstream branch. The outgoing file list excludes the app, runtime, game, installers and private logs. No code changes since the installed bundle checks. Push only the current branch to origin and compare the remote head with the local commit.

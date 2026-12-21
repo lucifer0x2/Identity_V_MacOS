@@ -22,7 +22,7 @@ Double-clicking **SUPER Identity V.command** or **Run Identity V.command** opens
 ./Run\ Identity\ V.command --client
 ```
 
-The verified Loading Bay manifest specifies `dwrg.exe` as the startup file. The client runs with no additional arguments in `C:\IDV-Check`, an independent APFS clone of the verified distribution. This preserves the 444 original files under `C:\Loading Bay Games\Identity V`. The wrapper checks the working executable's architecture and SHA-256 before launch. If an update replaces the executable, verify the new file against official release data before updating its pin.
+The verified Loading Bay manifest specifies `dwrg.exe` as the startup file. The client runs with no additional arguments in `C:\IDV-Check`, an independent APFS clone of the verified distribution. The 444 original files remain in the workspace backup only. The redundant pre-update copy was removed from Application Support. The wrapper checks the working executable's architecture and SHA-256 before launch. If an update replaces the executable, verify the new file against official release data before updating its pin.
 
 The updated client (2.151.128695.3181587) reached training on the M3 Pro with DirectX 11 and DXMT. The user reported working gameplay. The session recovered from one connection timeout and ended with a Dock quit and exit status 0. Logs also showed high latency and failures loading some effects and audio resources. Full-match stability and sustained FPS remain unverified.
 

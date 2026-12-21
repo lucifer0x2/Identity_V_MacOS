@@ -213,3 +213,11 @@ The user reports a softer image when enabling Anime4K. Detail Identity V.command
 ### Finalize Task 004 phase 4 locally — 2026-12-21
 
 The user requested a commit followed by a final build. Include the phase 4 preview tools, graphics and Detail trials, controls, tests and documentation. Preserve the selected runtime, saved settings, installers and private model data. Check the staged diff, build the ARM64 launcher and offline graphics runtime from the committed source, then verify the outputs. No publication or further image tuning.
+
+### Verify the final phase 4 build and stop — 2026-12-21
+
+The user is satisfied with SUPER and remains unconvinced by the AI effects. Keep SUPER Identity V.command for regular play at the existing 100% full frame setting. Leave Anime4K and NNAO optional in the separate trials. No runtime, profile or settings replacement.
+
+Committed phase 4 as ac823eb. ./build.sh and Tools/Render/build.sh --graphics completed after the commit. The graphics build verified 45 native files. Both --doctor checks, strict signatures, shasum -a 256 -c and git diff --check passed. Compared with the prepared Detail trial, the launcher matched after removing signatures from temporary copies, the probes and gamepad matched byte for byte and the runtime differed only in JSON serialization and two build timestamps in d3d11.dll. No client relaunch. Local evidence and build hashes are in .build/phase4-final.
+
+./test.sh passed Go tests and vet, Swift compilation, AppKit and controls before the same Metal service error 141. The earlier desktop Metal checks cover the same code. Separate type checks, 23 Python tests and both fork suites (5 and 15) passed. No fresh full GPU suite or gameplay timings. Tests/depth-guest.sh is 220 lines to keep the fixture and host handshake together. All other changed code is within 200 lines.

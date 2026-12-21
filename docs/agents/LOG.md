@@ -1,225 +1,279 @@
 # IdentityV work log
 
-### Initialize shared agent instructions — 2026-12-20
+[Initial launcher work and runtime verification](launcher-history-2026-12-20.md) covers the first ARM64 package and Terminal checks.
 
-Created shared rules from the bundled `init-project` template and applied the user's language and file size conventions. Added the Claude Code import, plan and decision notes. Left the installer untouched.
+[Standalone client and installer investigation](standalone-history-2026-12-20.md) covers the retired client and the decision to test the verified Loading Bay payload.
 
-`wc -l -c AGENTS.md` reported 43 lines and 3,182 bytes. `cmp` confirmed that the Claude import resolves to the shared rules. Python checks passed for the import structure, file references, log entry count, installer size and absence of a task directory.
+[Loading Bay history](loadingbay-history-2026-12-21.md) covers Task 002 through the first resolution check.
 
-### Propose local wrapper architectures — 2026-12-20
+[FineWine audit and Task 003 history](runtime-history-2026-12-21.md) covers source review, local-only updates and the locked runtime build.
 
-The user requested performance options for this Mac before implementation. `system_profiler SPHardwareDataType SPDisplaysDataType` identified an M3 Pro with 18 GB and a 14-core GPU. `sw_vers` reported macOS 26.7.3. `file Identity_V_setup.exe` identified a PE32 x86 installer.
+### Investigate DLSS 5 feasibility — 2026-12-21
 
-`arch -x86_64 /usr/bin/true` and `arch -x86_64 /usr/bin/uname -m` both failed with "Bad CPU type in executable" in this session. Rosetta availability needs verification before option A. Recorded candidates and benchmark criteria in `PLAN.md`. Awaiting selection. No game execution or performance testing occurred.
+Created `research/dlss5-feasibility` from `feature/gamepad-mapping` at 1160033. Compare NVIDIA's neural rendering path and community implementations against the M3 Pro, the updated client and DXMT. Record evidence, constraints and a testable recommendation in `docs/dlss5-feasibility.md` and this log. Keep Task 003 pending and preserve the live setup.
 
-### Build the ARM64 launcher — 2026-12-20
+### Verify DLSS and MetalFX paths — 2026-12-21
 
-The user selected A + C with no Rosetta. Build an ARM64-only app and test x86 and x64 guest execution independently. No installed runtime was found. Both GitHub and its API failed DNS resolution with curl in this session.
+`rg --files`, `objdump -p`, `rg -a` and Python checked 723 working files, two PE import tables, engine strings, nightly exports and both runtime bundles. Five NeoX logs recorded failed NGX initialization. The engine contains D3D11 Super Resolution names. No DLSS 5 NR path was established. The nightly includes the MetalFX bridge. Task 003 excludes it. See [DLSS 5 feasibility](../dlss5-feasibility.md) for the source comparison and test sequence.
 
-Built and locally signed IdentityV.app with `./build.sh`. The bundle contains an ARM64 launcher plus Windows 386 and amd64 probes. `./test.sh` passed with synthetic fixtures and a native process double. Tests cover runtime rejection, path validation, download selection, frame parsing, exit handling and bundle checks.
+Native Swift MetalFX support checks passed. Running `swift -module-cache-path "$PWD/.build/clang" .build/dlss5.*/temporal.swift` on synthetic color, depth and motion completed six temporal dispatches at 720p to 1080p. All six RGB readbacks passed. Kept the one-off probe and raw output private under `.build`. `./test.sh` passed Go tests and vet, Swift checks, seven Python tests and ARM64 bundle verification. Local links resolved. Source and documentation checks with curl returned HTTP 200. The community experiment was read via web.
 
-The app's `--doctor` confirmed the original installer digest and probe types, then reported a missing runtime. `--download` failed to resolve the GitHub API hostname. The Cua Driver daemon was unreachable for background UI verification. No Rosetta, game or runtime was installed. Resume with real standalone FineWine and verify guest execution, D3D11, renderer, login and gameplay before measuring performance.
+### Stop after the DLSS 5 assessment — 2026-12-21
 
-### Integrate the standalone runtime — 2026-12-20
+No model input was present in the checked packages. No community executable, Wine, game or capture session was started. NR inference, temporal SR in the game, latency and sustained performance remain unverified. The active profile, installers and Task 003 trial remain unchanged.
 
-Network access enabled. Use the exact immutable release, inspect its manifest, update Sources/Runtime.swift and Tests/Core.swift for the bundled DXMT paths, verify the download in Sources/Download.swift and document the results in README.md and AGENTS.md.
+### Integrate native presentation controls — 2026-12-21
 
-Used dig and curl --resolve over HTTPS without system DNS changes. The release archive passed `shasum -a 256 -c`. Extracted FineWine under .identityv. Checked the Wine 12.0-rc1 manifest, ARM64 binaries, FEX modules and both DXMT layouts. Added signature checks before starting Wine, pinned the archive digest and set WINEDLLPATH from the manifest.
+Review and pull the fork's terrain changes, test live graphics switching and adapt the supported effects to the Identity V client in an isolated trial. Keep Task 003, the nightly and game installations intact. Plan to add a DXMT patch and build helper under Tools, a Swift render control and panel under Sources, a trial command and tests. Update Launcher, Runner, Command, test.sh, README, AGENTS and this log. Verify Metal output, D3D11 presentation, switching and rollback separately from gameplay.
 
-`./build.sh`, `./test.sh` and the bundled `--doctor` passed. `--check` stopped at codesign verification before starting Wine. The same environment reported CSSMERR_TP_NOT_TRUSTED for /usr/bin/true and a code signing subsystem error from spctl. No signatures or OS settings were modified on the downloaded app. GUI and game tests remain pending.
+### Verify Native SDR integration and stop before login — 2026-12-21
 
-### Prepare the next session — 2026-12-20
+Reviewed the fork diff, fetched origin/research/dlss5-terrain and fast-forwarded 7138f2d to 414fbec. Both policy suites passed (5 and 15 tests). The viewer's smoke and drag runs passed. Native replay passed on both test runs. The full suite stopped twice on MetalFX Temporal frame 55 seek. See [Native rendering](../native-render.md) for measurements and exclusions.
 
-The user requested a handoff for a fresh session. Created [the runtime handoff](../../tasks/001-finewine-handoff.md) with read-only diagnostics, separate execution steps, acceptance criteria and failure paths. The staged runtime and empty prefix are unchanged.
+Tools/Render/build.sh rebuilt ARM64X DXMT offline from the retained Task 003 tree after redirecting the Metal module cache. The sandbox denied external xcrun cache writes. Verification passed on 45 native binaries. diff -qr showed only runtime.json and the ARM64X d3d11.dll changed. ./build.sh, --doctor and Native Identity V.command --prepare passed, including four guest probes. Wine logged nodrv_CreateWindow during shell initialization. The trial launcher opened through LaunchServices and reached the login window twice. Both runs exited 0. The UI and --render each switched modes on the first live process. SUPER persisted on relaunch and the final mode is OFF.
 
-### Resume FineWine verification — 2026-12-20
+./test.sh passed Go tests and vet, Swift checks, live mapped-byte and Metal pixel tests, seven Python tests and ARM64 bundle verification. bash -n, git diff --check and shasum -a 256 -c passed. The live runtime manifest, selection and client executable matched. Raw build, probe and measurement logs stay private in .build/render and .build/native-trial. Removed login captures. No account interaction or promotion. Retain the nightly pending gameplay, video, audio, input and frame pacing verification.
 
-Continue [task 001](../../tasks/001-finewine-handoff.md) through game launch on this Mac. Compare trust checks, validate the installer source and run the guest and graphics tests when the prerequisites pass. Preserve the original files and macOS settings.
+### Check perceived SUPER strength — 2026-12-21
 
-### Compare Terminal and development checks — 2026-12-20
+Investigate the user's report of little visible difference without changing the selected mode. Reviewed the three latest trial client logs with rg, checked the mode byte and compared the shader and previous sidebar measurements. Two sessions logged SUPER at both 1334 × 750 and 1512 × 949. The latest logged ON and the saved byte is 1. One earlier SUPER log also reported MetalFX spatial scaling to 3024 × 1898. Do not assume a fixed scale across sessions. The sidebar measurement covers only the login screen. No in-match comparison, configuration change or relaunch.
 
-The handoff's `--doctor` passed in both sessions. In the development shell, `codesign --verify --strict --verbose=2` returned 1 for /usr/bin/true (CSSMERR_TP_NOT_TRUSTED), FineWine.app, wine and wineserver (invalid signature). LaunchServices returned -10827 for both Terminal and IdentityV. The Cua Driver daemon did not respond. In the user's Terminal all four signatures passed with exit 0. No security changes were needed. `shasum -a 256 .build/FineWine.zip` matched the pinned digest.
+### Publish the Native SDR trial — 2026-12-21
 
-The user ran `IdentityV.app/Contents/MacOS/IdentityV --check .identityv/FineWine.app` from Terminal. The new prefix initialized. The local check log recorded execution and D3D11 exits 37/37 for x86 and 38/38 for x64. Both reported feature level 11_0. Wine logged OLE and device setup errors during initialization but all four checks completed. The game renderer is still unknown.
+The user requested commit and push followed by recommendations for improving SUPER. Verify source and tests on research/dlss5-feasibility. Keep private trial data, generated artifacts, installers and logs out of Git. Leave the current rendering settings unchanged.
 
-Checked the installer with `xattr`, `curl --resolve` over HTTPS and `shasum -a 256`. The [official PC Launcher link](https://www.identityvgame.com/) points to [the overseas download](https://adl.easebar.com/d/g/idv/c/overseas?type=pc). Its [LoadingBay endpoint](https://api.loadingbay.com/app/v1/download_client/windows/mkt-h55-official/url) redirected to the same file as the installer origin metadata. A streamed download matched the original SHA-256 in Sources/Local.swift. No Windows Authenticode chain check was performed.
+### Verify Native SDR publication contents — 2026-12-21
 
-### Diagnose LoadingBay setup — 2026-12-20
+./test.sh passed on M3 Pro, including Metal readbacks. bash -n passed for both new scripts and both top-level build and test scripts. The fork's two policy suites passed 5 and 15 tests. git diff --cached --check passed against HEAD and origin/feature/gamepad-mapping. Reviewed the 19 trial files and the preceding feasibility notes for publication. All changed code files are below 200 lines. DXMT's swap chain code confirms that automatic spatial scaling can change after startup. Updated the trial notes accordingly. Publish only the research branch.
 
-The user launched the Swift app and tried Install game. The setup process ran twice and reported "This program does not support the version of Windows your computer is running." No LoadingBay installation appeared under drive_c. The prefix registry showed Windows 10 Pro build 19045 and ARM64. Read-only inspection of the Inno Setup 6.4.3 metadata using Python zlib and lzma found two x64 settings at decoded header offsets 746 and 756. The [store package](https://api.loadingbay.com/app/v1/download_client/windows) has the same settings. Both report LoadingBay 1.5.26.11. See [architecture identifiers](https://jrsoftware.org/inno-setup/documentation/topic_archidentifiers.htm). No files were patched or Windows checks overridden.
+### Plan Task 004 for the next session — 2026-12-21
 
-### Prepare the standalone client — 2026-12-20
+The user requested a written plan for another session. Record the rendering roadmap, depth feasibility criteria and verification steps in PLAN.md and a new handoff. The published IdentityV baseline is 6e43b2e on research/dlss5-feasibility. The local FineWine fork is at 414fbec.
 
-Try the independently distributed international NetEase x86 installer in [WinGet](https://github.com/microsoft/winget-pkgs/blob/master/manifests/n/NetEase/IdentityV/2.0.0.1/NetEase.IdentityV.installer.yaml) with the same runtime and official updater. Preserve LoadingBay. Added separate installer pins, interactive setup, Terminal entry points, exit logging and per-launch DXMT log directories. The launcher requires all four guest checks for installation and play.
+### Hand off Task 004 — 2026-12-21
 
-Staged the build while the old app was open. Sharing the Swift module cache through a symlink failed with duplicate module definitions. Rebuilt with a separate cache. `./build.sh`, `./test.sh`, `bash -n 'Run Identity V.command'` and `--doctor` passed. The native double tested modified installer rejection and separate renderer logs. `./Run\ Identity\ V.command --check` correctly exited 1 in the development shell before starting Wine.
+Updated [PLAN.md](../../PLAN.md) and added [Task 004](../../tasks/004-native-super-handoff.md). The next session starts with scene depth validation and can continue with a same-frame comparison and adjustable color effects independently. git diff --check, a Python local link and anchor check, bash -n on the command block and wc -l -c AGENTS.md passed. Documentation only. No build, guest execution, runtime switch or publication.
 
-### Verify the standalone installer — 2026-12-20
+### Start Task 004 phase 1 — 2026-12-21
 
-Downloaded the official installer through HTTPS byte ranges, resuming slow transfers. Checked the complete 3,951,463,560 bytes with hashlib SHA-256 against the WinGet manifest before moving the partial file into place. `file` reported PE32 Intel 80386 Nullsoft. The rebuilt app's `--doctor` independently confirmed both installer hashes, the probe types and the runtime layout. Requested a logged-in Terminal run of `./Run\ Identity\ V.command --install-standalone`.
+Investigate scene depth only. Preserve the planning edits, nightly, existing trials and client data. Add Tools/Render/DepthTrace.hpp, depth.patch and a trace analysis tool, Tests/DepthGuest.cpp and trace checks. Extend Tools/Render/build.sh and Native Identity V.command for an isolated opt-in candidate. Record the decision in docs/native-depth.md, update AGENTS.md and this log. The launcher and gamepad helper are open in the original trial. All five logged game processes exited 0 and no dwrg process was found. Fork policy suites passed 5 and 15 tests before work.
 
-### Install the international game — 2026-12-20
+### Verify Task 004 phase 1 — 2026-12-21
 
-The user's Terminal verified all five signatures and both hashes. The new wrapper passed all four probes and the NetEase installer exited 0. `du -sh` reported 4.2 GiB installed. `file` identified dwrg.exe as PE32+ GUI x86-64. The Start menu shortcut confirmed the executable and working directory. Used Local.saveGame and Local.game in Swift to save and verify the relative path `IdentityV2/dwrg.exe` without overwriting an existing selection.
+Tools/Render/build.sh with --depth passed the offline build and 45 native checks. The sandbox denied external xcrun cache writes. diff -qr found only the manifest and ARM64X d3d11.dll changed versus Task 003. cmp confirmed the installed DLL. ./build.sh, --doctor and Native Identity V.command --depth --prepare passed both guest architectures and both D3D11 probes despite Wine window errors at initialization. LaunchServices rejected a script-only fixture. A signed ARM64 launcher resolved it. bash Tests/depth-guest.sh passed three runs, including fixed 2× MetalFX. Replayed the final analyzer assertions on all three retained logs.
 
-### Launch and observe the official update — 2026-12-20
+The first game run reached login, resized twice, switched OFF → ON → SUPER → OFF and exited 0. The user handled login on relaunch and confirmed training. python3 -B Tools/Render/depth.py and a bounded frame review found intermediate D24S8 with no depth writes to the presented buffer. See [depth evidence and limits](../native-depth.md). Keep color only. No measured gameplay FPS, depth sampling cost or pixel alignment in game.
 
-The user ran `./Run\ Identity\ V.command --play` from the logged-in Terminal and confirmed the update screen. All probes passed. The game's log reported DirectX 11 on Apple M3 Pro. After dwrg.exe started, the Play log recorded feature level 11_1 and MetalFX spatial upscaling from 1334 x 750 to 2668 x 1500. `lsof -nPl -p <game-pid>` showed the process using the DXMT Metal shader cache and its own DXMT logs. Raw evidence stays in the ignored logs folder.
+### Enable gamepad and stop Task 004 phase 1 — 2026-12-21
 
-The official updater completed its first script patch, advancing the current version from 2.0.1863932 to 2.0.2614959. The next resource download started with a reported final size of 15,626.9369 MB. `df -h .` reported 61 GiB free. No account action was taken.
+At the user's request opened the depth launcher's UI alongside its running CLI and enabled Gamepad. Verified the helper in the depth prefix and Active status. Leave the game and launcher open for the user. The original trial remains separate. ./test.sh passed Go tests and vet, Swift checks, Metal readbacks, 13 Python tests and ARM64 bundle checks. Both fork suites passed again. bash -n, git diff --check in both repositories, git apply --check on the retained source and shasum -a 256 -c for the nightly manifest, live selection and working executable passed. Raw evidence remains in .build/depth and .build/depth-trial. No runtime promotion or publication.
 
-### Pause during the resource update — 2026-12-20
+### Start Task 004 phase 2 — 2026-12-21
 
-The user requested a pause until they report back. At 18:50:52 local time the official updater logged engine file move errors under engine_filelist.txt, then patcher_failed and state 8 (download_failed). At 18:51:09 a retry reached state 10 (verify). The cause is undetermined. Preserved a private snapshot under `.identityv/logs/*-game-update.log`. Left the game open.
+Build an isolated color comparison using a private APFS clone of the idle phase 1 prefix to retain local login state. All three depth client runs exited 0. No client or Wine server found. Preserve the source, nightly, Task 003 and original trial. Avoid account actions. The fork policy suites passed 5 and 15 checks.
 
-On resume, check the current window with the user and run `rg 'state_des:|patcher_failed|engine file move error' .identityv/prefix/drive_c/IdentityV2/log.txt | tail -15` before starting another instance. Update completion, login, input, audio, a practice match, relaunch and FPS remain unverified.
+Plan to add Tools/Render/Comparison.hpp, Comparison.metal, comparison.patch and a prefix clone helper. Extend Tools/Render/build.sh, Native Identity V.command, Sources/{NativeRender,NativePanel,Runtime,Runner,Command}.swift and Tests/{NativeRenderTests,NativeMetal}.swift. Add comparison fixtures and test wiring, docs/native-super.md and update AGENTS.md and this log. Check v1 compatibility, live state, same-frame pixels, guest execution and rollback.
 
-### Diagnose the client version warning — 2026-12-20
+### Verify Task 004 phase 2 — 2026-12-21
 
-The user asked about the "current client version is too old" dialog. Checked the game's current and rotated logs with `rg`. The engine updater reported success after retries and the full patch reached state 4 (finish) at 20:05:01. `du -sh` showed 19 GiB installed, including 14 GiB in Documents. The 20:08 relaunch reported Cur Version 2.0.2614959, App Version 2.0.1863932 and Skip Diff. A connection succeeded before a reconnect failed. These logs do not identify the exact version requirement or prove that the version fields must match. Login remains blocked. Preserve the data while checking for a newer official PC distribution.
+See [Native SUPER](../native-super.md) for the comparison and procedures. Tools/Render/build.sh with --super compiled offline. The sandbox denied external xcrun cache writes and the upstream build emitted warnings. All 45 native checks passed. diff -qr against Task 003 found changes only in runtime.json and the ARM64X d3d11.dll. cmp matched the deployed DLL and staged comparison sources. ./build.sh and --doctor passed. Preparation verified 2,584 independent files and drive mappings before the new prefix ran. All four guest probes passed despite Wine shell window errors.
 
-### Check official update options — 2026-12-20
+bash Tests/depth-guest.sh with --super passed legacy, direct, live switches, resize, zero strength and fixed spatial scaling. Disposable CLI tests passed both old/new combinations, malformed arguments and persistence. A repeated prepare reached mkdir before failing because Bash 3.2 ignored a failed compound test under set -e. Added explicit exits and verified rejection before creation. Added SUPER Identity V.command for Finder. ./test.sh passed Go tests and vet, Swift type checks, mapped controls, Metal pixel and motion assertions, 13 Python tests and ARM64 bundle checks. Both fork suites passed again. Shell syntax checks, git diff --check in both trees and local link checks passed. All changed handwritten code is below 200 lines.
 
-Identify the next supported step for the version warning. Check the international PC distribution and compare the update evidence. Preserve the installed client and resources.
+### Stop Task 004 phase 2 — 2026-12-21
 
-### Compare installed files with the official updater — 2026-12-20
+The UI selected SUPER, split and 65%, confirmed by --status. Launched the real client with SUPER 100% split. The user noticed the midpoint. Switched to full via CLI and verified the change on the same process. The game reached login success and battle initialization, scaled to 3024 × 1898 with MetalFX and exited 0. Left the launcher and gamepad helper running. No account actions by the agent. shasum -a 256 -c matched all 15 baseline files across the nightly and two earlier trials. No promotion or publication. Retain private evidence under .build/super, .build/depth and .build/super-trial. Game relaunch, matched training quality and sustained FPS remain open.
 
-Fetched the [NeoX2 updater manifest](https://h55na.update.easebar.com/pl/winuni_patch_oversea_release_force_update_neox2.plist) with curl over HTTPS. Python ElementTree and hashlib confirmed all 156 selected program and support files matched the listed MD5 values, including dwrg.exe, dwrg_version, dwrg_repair.exe and neox_engine.dll. Excluded resource archives, maps and package directories. The display version matches the manifest. A stale executable is unproven. Both recent game logs show UIConfirmForce shortly after CONNECTED.
+### Add menu bar switching to the SUPER trial — 2026-12-21
 
-The global download still redirects to the original x64-only LoadingBay installer. The [official PC guide](https://www.identityvgame.com/pc/gw/20261015184127/img/home/pc_guide_en_9c0f8507.jpg) allows a different installation directory to retain the old client. No supported ARM64 installer was identified. Saved an [unsent support draft](identityv-support.txt). No game files or settings changed. Await a supported client or a test with the official launcher on Windows x64.
+Expose OFF, ON and SUPER from the macOS menu bar through the same control used by the launcher. Add Sources/NativeMenu.swift and Tests/NativeMenuTests.swift, connect Sources/NativePanel.swift, test.sh and update docs/native-super.md and this log. Refresh only the prepared trial launcher, retaining the existing runtime, login profile and gamepad configuration. The game has exited.
 
-### Recheck the original Windows compatibility error — 2026-12-20
+### Verify menu bar switching and stop — 2026-12-21
 
-The user asked why the original installer error was left unresolved. Check which Windows version and architecture settings are available in the staged runtime and verify the installer's architecture requirements without changing the installation.
+./build.sh passed. Staged a signed SUPER launcher and retained the previous app privately. diff -qr found only the launcher executable changed. Restarted the launcher and restored the gamepad helper to Ready. The accessibility tree showed IDV, all three modes and the split toggle. The UI driver routed the extra menu through the application menu and could not click it. Tested AppKit menu dispatch on a disposable profile instead. The test initially lacked an NSApplication instance. With it initialized, ./test.sh passed including OFF, ON, SUPER, split, externally updated strength and mode checkmarks. No game relaunch or fullscreen click test.
 
-### Confirm the LoadingBay architecture requirement — 2026-12-20
+codesign --verify --strict, bash -n test.sh, git diff --check and shasum -a 256 -c passed for the selected checks. The SUPER manifest, executable and control match the pre-update copies. The current request remains SUPER 100% full. All changed code is under 200 lines. Local evidence stays under .build/super/menu.
 
-`shasum -a 256 Identity_V_setup.exe` still matched the original pin. A read-only Python check mapped all 33 header strings using the [Inno Setup 6.4.3 structure](https://github.com/jrsoftware/issrc/blob/is-6_4_3/Projects/Src/Shared.Struct.pas#L89-L101). LoadingBay 1.5.26.11 specifies x64 in both architecture fields. The [installer source](https://github.com/jrsoftware/issrc/blob/is-6_4_3/Projects/Src/Setup.MainFunc.pas#L3158-L3175) checks architecture before Windows version and uses the same message for both. The installed prefix reports Windows 10 build 19045 and ARM64. The [Wine server initialization](https://github.com/wine-mirror/wine/blob/42c95e676ec8d00245af5839d39ba330dc6576d0/dlls/ntdll/unix/server.c#L1798-L1810) selects the native machine independently of the prefix bitness setting. No supported native x64 mode was identified for this ARM64 build. No new installer run or prefix change was made.
+### Publish Task 004 phases 1 and 2 — 2026-12-21
 
-### Assess a Mac-only LoadingBay option — 2026-12-20
+The user requested a new branch, commit and push before phase 3. Created feature/task-004-native-super from 6e43b2e. Include the planning, depth trace, SUPER comparison, menu and related tests and notes. Keep trial data, binaries and raw evidence private.
 
-The user has no Windows machine and wants a local recommendation without a support request. Check the package contents and extraction tool compatibility before recommending an isolated launcher test.
+### Verify publication and start Task 004 phase 3 — 2026-12-21
 
-### Verify the LoadingBay payload architecture — 2026-12-20
+git ls-remote matched a611008 on the new branch. git diff --cached --check, bash -n, ./test.sh (including Metal and 13 Python tests) and both fork policy suites (5 and 15 tests) passed. Replaying the three phase 1 logs with Tools/Render/depth.py found no direct depth in 29, 199 and 94 samples. Both SUPER clients exited 0. No game or Wine server was running.
 
-Read the supplied Inno 6.4.3 archive in memory using Python struct, zlib and lzma. The unencrypted file table contained 1,035 records. The four PE headers for LoadingBayLauncher.exe, LoadingBayService.exe, LoadingBayWeb.exe and LoadingBayUpdate.exe all reported 0x8664 (AMD64). Raw inventory and header results are in ignored local logs. No application files were deployed or executed. The presence of a service means a file-only launch may depend on setup actions.
+Trace intermediate color dependencies in a separate --flow trial. Keep gameplay color-only until depth and HUD alignment are proven. Plan edits to Tools/Render/{DepthTrace.hpp,depth.py,build.sh}, Native Identity V.command, Tests/{DepthGuest.cpp,depth-guest.sh}, test.sh, AGENTS.md and this log. Add Tools/Render/{flow.patch,flow.py}, Tests/{test_flow.py,Contact.metal,Contact.swift} and docs/native-contact.md. Check D24S8, copies, resource bindings, resize, scaling and a synthetic contact shadow with Metal timings. Preserve all existing trials.
 
-Recommend testing verified, unmodified launcher files in a separate FineWine prefix before downloading any game resources. Retain the normal agreements, official updater and login. Stop on a client refusal. The [upstream innoextract README](https://github.com/dscharrer/innoextract) lists support through 6.3.3, so verify 6.4.3 support and per-file SHA-256 before any execution. No tools were installed.
+### Check Task 004 phase 3 in the client — 2026-12-21
 
-### Save the LoadingBay plan for a fresh session — 2026-12-20
+The isolated client reached the Login window and exited 0 via Quit dwrg. All 50 samples lacked a depth route. Training needs the user to log in. Add a color-only notice to Sources/{NativeRender,NativePanel,Command}.swift and Tests/NativeRenderTests.swift for the flow profile. Link the report in README.md. Refresh only the new trial launcher after rebuilding. Also correct a test import that passed discovery but failed direct module invocation.
 
-The user requested a handoff only. Keep task 001 as historical evidence, document the Mac-only experiment in task 002 and link it from PLAN.md and AGENTS.md. Leave implementation to the next session.
+### Investigate Task 004 phase 3 input overflow — 2026-12-21
 
-### Hand off the isolated LoadingBay test — 2026-12-20
+Reopened the game for the user. The direct client command omitted the controls, so opened the matching UI as a separate process and verified the IDV menu and active mode. Some early draws exceeded 16 texture inputs. Reject incomplete presents and build a separate 128-slot variant with 1,024 groups. Keep the running trial intact. Move fixture shader code to Tests/DepthShaders.hpp and exercise high slots with repeated color inputs and depth bound together.
 
-Created [task 002](../../tasks/002-loadingbay-handoff.md) and linked it from AGENTS.md and PLAN.md. Python checks verified local links, the original installer SHA-256 against both pins, the saved game selection and the existing executable. No LoadingBay prefix was created. `wc -l -c AGENTS.md` returned 46 lines and 4,037 bytes. Documentation only. No build, runtime test or game launch was needed. Stop here until the next session.
+### Verify Task 004 phase 3 and stop — 2026-12-21
 
-### Resume task 002 on this Mac — 2026-12-20
+See [Native contact](../native-contact.md) for measurements and the fallback decision. Both real client sessions exited 0. Tools/Render/flow.py and a bounded Python replay confirmed 20 complete samples with joint color and depth inputs, 19 metadata paths and one subsequent ALWAYS write. No synchronized in-game depth image, proven HUD boundary, matched visual review or sustained game timings. Keep SUPER color-only. The isolated Metal probe passed with synthetic inputs and verified guest readback.
 
-Continue to gameplay using the official launcher in an independent prefix. Preserve the original 19 GiB game and selection. The initial digest, doctor and five strict signature checks passed here. Plan to add Tools/loadingbay.py and Tests/test_loadingbay.py for the pinned Inno 6.4.3 archive, edit Sources/Local.swift and Command.swift for profile selection, Run Identity V.command for preflight and Tests/Core.swift and test.sh for coverage. Runner and Runtime already use Local for prefix and logs. Update Launcher.swift if the route works, README.md, AGENTS.md and this log.
+Tools/Render/build.sh --flow completed twice offline with upstream warnings and denied external cache writes. ./build.sh, --doctor, --flow --prepare, both guest architectures and both D3D11 probes passed despite Wine shell window warnings. bash Tests/depth-guest.sh with --flow passed on the initial build and on a disposable prefix for the expanded build including the 18-input test. Verified live switching and persistence. ./test.sh passed Go tests and vet, Swift type checks, AppKit, Metal, 19 Python tests and ARM64 checks. The fork policy suites passed 5 and 15 tests.
 
-### Verify the archive and diagnose initial startup — 2026-12-20
+After the user quit, ps and lsof confirmed the flow trial was idle. Preserved its original runtime and updated only its ARM64X D3D11 DLL. The manifests differed in serialization and matched as JSON. With lock_load in Bash, verify.py passed 45 native checks. cmp, codesign --verify --strict, bash -n, git diff --check in both trees, local link checks and shasum -a 256 -c passed for the selected files. The flow client and settings and 15 baseline files matched. Signed launcher copies matched after removing signatures on disposable copies. No game relaunch on the expanded DLL. All changed code files are within 200 lines. Raw evidence stays in .build/phase3. Phase 3 remains local on feature/task-004-native-super.
 
-`./build.sh`, shell syntax and `./Run\ Identity\ V.command --check-loadingbay` passed. Wine logged initialization errors but returned 37/37 and 38/38. A trial extraction and `python3 -B Tools/loadingbay.py` verified all 1,035 records, including 1,036 destinations and four AMD64 headers. Deployed 963 application files only. `--loadingbay` exited 0 but reported "loadingbayinstall.exe path not found". The pinned package's registry table identifies the actual versioned directory and channel. Add Tools/Configure.swift to populate just those original entries through Wine in the isolated prefix. No independent vendor repair guide found.
+### Add an experimental SSAO switch — 2026-12-21
 
-### Resolve the launch path and test graphics — 2026-12-20
+The user requested a working toggle for testing. Build a separate opt-in trial with a clone of the idle flow prefix. Insert one Metal pass after the joint color and depth draw and before later draws. Check same-frame evidence, split, live switching, missing depth and rollback. Both fork suites passed before work.
 
-The five HKCU product settings alone reproduced the path error. Adding the real InstallLocation per Inno Setup's Setup.Install.pas resolved it. Launching via the development shell logged nodrv_CreateWindow. Cua Driver launched the signed app with --loadingbay in the desktop session. The UI stopped at the splash and Wine logged a Vulkan vkCreateBuffer exception. Stopped only that test process. Test the second bundled Vulkan driver in Sources/Runtime.swift for LoadingBay. No service is registered yet.
+Plan Tools/Render/{SSAO.metal,SsaoMatch.hpp,SsaoPass.hpp,ssao.patch,DepthTrace.hpp,Comparison.hpp,build.sh,clone-prefix.py}, Sources/{Runtime,Runner,Command,NativeRender,NativeMenu,NativePanel}.swift, Tests/{NativeRenderTests.swift,NativeMenuTests.swift,DepthGuest.cpp,depth-guest.sh,SsaoGuest.hpp}, the Native and SSAO commands, README, docs/native-contact.md, AGENTS.md and this log.
 
-### Open Loading Bay and target Identity V — 2026-12-20
+### SSAO switch verification and stopping point — 2026-12-21
 
-KosmicKrisp passed the four probes and opened the Identity V page. Three LoadingBayWeb processes ran. The update response listed 1.5.26.11 as latest. The 16.39 GB installation defaulted to Z:. Configured a new C: folder through the package's game 40 InstallPath in the new prefix. The user authorized visible control of LoadingBay. A subsequent launch opened Store. Test the original game shortcut URI via Sources/Runner.swift and add a reversible profile picker in Sources/Launcher.swift.
+The [SSAO trial](../native-contact.md#try-ssao) has a separate launcher, runtime and private clone of the idle flow prefix. The build resumed after replacing an unsupported Metal dot call. The native checks passed for 45 files. Only the manifest and d3d11.dll differ from the locked runtime. ./build.sh, --doctor, --ssao --prepare, both D3D11 probes and codesign --verify --strict passed. The compiler reported external cache write denials. Raw build and test evidence stays in .build/ssao and .build/depth.
 
-### Verify the new profile and pause for user login — 2026-12-20
+The x64 guest uses Tests/DepthShaders.hpp for fixture shaders. bash Tests/depth-guest.sh with --ssao passed with direct output and IDV_TEST_SPATIAL=1. Full view changed 624 pixels and split changed 312 on the right. Bypass checks and switching off restored the reference. ./test.sh passed twice, including Swift, AppKit, Go tests and vet, Metal, 19 Python tests and ARM64 checks. Both fork suites passed again. The selected baseline and flow file digests matched.
 
-The launcher accepted the supplied game's URI via IPC. A cold launch with it reached My Game and requested login. The versioned launcher and web components ran without registering a service. Login, the displayed C: destination after configuration, official game download, service requirements, update, gameplay and relaunch remain unverified. Left Loading Bay open for the user. No account action taken.
+Opened SSAO Identity V.command and verified the launcher checkbox on and off with --status. Left the launcher open at SUPER 100% full frame with SSAO off for the user. No game session started in this profile during verification. In-game alignment, HUD separation and sustained performance remain open. Changes remain local on feature/task-004-native-super.
 
-Compared Loading Bay's 444 file records to the standalone tree using Python hashlib without writing to it. 130 matched, 288 were absent at those relative paths, 25 had different sizes and one differed in content. Both dwrg.exe and neox_engine.dll differed in size. The standalone digest comparison with NeoX2 covered another manifest. These results do not establish the cause of the warning.
+### Fade distant SSAO in Task 004 — 2026-12-21
 
-`./build.sh`, `./test.sh`, `bash -n 'Run Identity V.command'`, `--doctor` and `--check-loadingbay` passed. Tests cover isolated launch arguments and environment, default rollback, mappings, invalid payloads and exit handling. Cua Driver confirmed Open Loading Bay and Play were enabled in their respective profiles after switching and restoring the original selection. The new C: drive remains separate. Raw deployment evidence, launcher logs, fixture results and screenshots remain private. Documented the commands in README.md.
+The user reported strong distant edges in a practice screenshot. The active session reported SUPER 100%, spatial 3024 × 1898 and SSAO active, then off. Keep the running session intact. Plan Tools/Render/SSAO.metal, Tests/{DepthShaders.hpp,DepthGuest.cpp,SsaoGuest.hpp}, the trial selection in the Native command, clone helper and guest script if needed, docs/native-contact.md, AGENTS.md and this log. Test identical relative contacts at three depths in a fresh profile. Both fork suites passed before work.
 
-### Diagnose the missing browser handoff — 2026-12-20
+### Verify the distance fade and stop — 2026-12-21
 
-The user completed browser login but Loading Bay continued waiting. NSWorkspace listed zero applications for the loadingbay scheme. The original installer associates the scheme with LoadingBayLauncher.exe. The public store login page opens the mygame route for client login. Add a narrow, user-confirmed handoff in Resources/Info.plist, Sources/Launcher.swift, Sources/LoginLink.swift and Sources/LoginPrompt.swift with synthetic tests in Tests/Core.swift and test.sh. No browser data, manual ticket handling, custom authentication service or change to system defaults. A post-launch SHA-256 check confirmed all 963 deployed files.
+See [the revised shader and measurements](../native-contact.md#runtime-implementation-and-limits). Tools/Render/build.sh with --ssao passed the 45 native checks despite upstream compiler warnings and denied external cache writes. Only the ARM64X D3D11 DLL and JSON serialization differed from the original SSAO runtime. ./build.sh, ./test.sh, --doctor, --prepare and --check passed. The separate flow clone verified 2,579 files and mappings. Both fork suites passed again. All 20 selected baseline digests matched.
 
-### Verify the native URL handler — 2026-12-20
+The first guest ran before the probe server exited and failed with a WINEMSYNC mismatch. A retry after shutdown passed. Matched the SSAO guest to the probe setting and repeated bash Tests/depth-guest.sh with --ssao immediately after --check, then with IDV_TEST_SPATIAL=1. Both passed. First-pixel blue losses were 41, 10 and 0 from near to far. The fourth pixel changed only near the camera. Raw evidence stays in .build/ssao-distance and .build/depth.
 
-Added the native URL declaration and confirmation with the pinned launcher, strict runtime checks and isolated logs. Rebuilt, typechecked, passed Swift and Python fixture tests, bash syntax and doctor. NSWorkspace now reports only IdentityV.app for this scheme. Cua Driver confirmed a deliberately unrelated URL was rejected without a Wine launch. The user must initiate a fresh official sign-in from the waiting launcher. Keep all link values private.
+SSAO Identity V.command selects the new distance profile at SUPER 100% full frame with SSAO off. The existing game and launcher remained on the original profile. No in-game test of the new shader, matched frames or sustained timings yet. All changed code files are below 200 lines. Changes remain local.
 
-### Confirm launcher sign-in and investigate the downloader — 2026-12-20
+### Start Task 004 phase 4 — 2026-12-21
 
-The user confirmed sign-in after the browser handoff. The official Identity V page appeared, with 45 GiB free. Install created the expected empty directories in C:\Loading Bay Games\Identity V. The log reached AriaDownloader but no file transfer was visible. Recheck progress before reproducing the original installer service step in Tools/Service.swift, limited to Wine's isolated service manager. Keep the service and game paths inside the new prefix.
+Committed phase 3 as 96af308 and verified the remote feature/task-004-native-super ref after push. The user requested phase 4 next. Evaluate a small original residual CNN trained only on generated patches. Use an offline synthetic pan with a sharp reference, optional local PNG input, identical weights in Core ML and Metal, per-device compute plans, warmed timings and a standalone comparison. No external weights, live capture or launcher changes.
 
-### Investigate zero-byte installs — 2026-12-20
+Plan Tools/Neural/{train.py,model.py,Detail.metal,MetalDetail.swift,Frames.swift,Benchmark.swift,Preview.swift,Experiment.swift}, Neural Preview.command, test.sh, docs/native-neural.md, README.md, PLAN.md, AGENTS.md and this log.
 
-Wine sc query initially reported 1060. The original service passed SHA-256 and sc create, start and query returned 0 and RUNNING. The service restarted with the prefix and the user stayed signed in. Install stalled at the same AriaDownloader log entry. The public Loading Bay game 40 manifest exactly matched main_content from the official launcher response. A direct HTTPS CDN test matched dwrg.exe's byte count and MD5. Add Tools/StageGame.py to stage that unencrypted distribution privately and verify all files before using the official discovery flow. Never merge with the old client or mark an install complete manually.
+### Verify Task 004 phase 4 and stop — 2026-12-21
 
-### Stage the official game distribution — 2026-12-20
+See [offline neural detail](../native-neural.md). The first 3 × 3 model trailed the unsharp baseline. The final 5 × 5 model trained on 32,000 synthetic examples gained 0.294 dB over that control on the texture pan and lost 0.010 dB on rings. Repeated training matched byte for byte. Metal and Core ML agreed within one output level. MLComputePlan preferred ANE for both convolutions with CPU+ANE and All.
 
-`python3 -B Tools/StageGame.py` started the 17,602,266,736-byte download. After testing HTTPS range requests, resumed through an Akamai edge returned by public DNS for the same official host. No host settings changed. Add publication checks in Tools/StageGame.py and synthetic tests in Tests/test_loadingbay.py. Require the same live manifest, exact inventory and file digests, an independent C: drive and an empty destination. Leave new files in staging if any check fails.
+Neural Preview.command --benchmark passed twice with the private PNG. Full Metal medians were 3.14 and 3.13 ms at 1512 × 949, and 2.75 and 2.20 ms on the supplied image. /usr/bin/time -l reported a 260 MiB peak footprint. Raw logs stay in .build/neural. Verified the AppKit divider at 70% and 50% and left the viewer open. Invalid input and unknown options failed as expected.
 
-### Stop the transfer and remove the old installation — 2026-12-20
+./test.sh passed twice, including the offline model checks, Swift, Metal, AppKit, Go tests and vet, 19 Python tests and signature checks. bash -n, local links, git diff --check in both trees and all 20 selected baseline digests passed. Changed code stays below 200 lines. No live neural integration, gameplay clip or sustained FPS measurement. Phase 4 remains local after the phase 3 push.
 
-The user requested a stop, removal of the standalone game and manual installation in the UI. Stopped the staging process and its 16 curl children. Checked the saved target, separate drives, open files and links before removing the standalone IdentityV2 directory and its selection at 21:08. The verified installers, prefixes and Loading Bay remained. The original package SHA-256 still matched. No staged package was published. The earlier publication test moved a synthetic fixture only.
+### Implement pretrained Anime4K 3D and NNAO — 2026-12-21
 
-### Preserve remaining files and clear the download cache — 2026-12-20
+Defer Real-ESRGAN and MLX-DLSS per user request. No audit or fork for those projects now. Implement both published Anime4K 3D variants and NNAO in a separate phase 4 Metal trial, with optional pinned data preparation, a matched 3D fixture, screenshot comparison and timings. No unattended downloads. Plan Graphics Preview.command, Tools/Graphics/{prepare.py,Anime.metal,Occlusion.metal,Scene.metal,Renderer.swift,Pipeline.swift,Preview.swift,Checks.swift,Main.swift}, tests, docs/native-graphics.md, README.md, AGENTS.md and this log. Reuse the frame decoder. Preserve the existing controls and game.
 
-The user then requested keeping the old game for fallback and deleting this download's cache. The previous deletion had completed. No game copy was found in the workspace. The remaining dwrg.exe in FineWine presence is a Mach-O helper. diskutil apfs listSnapshots and tmutil listlocalsnapshots found no snapshot on the volume. tmutil listbackups could not enumerate backups. No fresh installation or transfer started.
+Share the existing wipe view by extracting Tools/Neural/ComparisonView.swift from Tools/Neural/Preview.swift. Keep the original neural preview runnable.
 
-Checked against the pinned manifest, removed 16 partial files totaling 2,310,164,884 bytes, the empty staging tree and the temporary manifest. Python verified cache absence. df reported 63 GiB available. Left the user's Loading Bay session alone. Keep the original standalone installer for possible reinstallation. Stop here for manual installation.
+The initial four rotations produced visible bands. Test sixteen rotations, bilateral filtering, matched motion and flat surfaces. Add Tools/Graphics/Geometry.swift for paired, calibrated input, Tests/test_graphics.py for import checks, and archive closed Task 003 entries in docs/agents/runtime-history-2026-12-21.md.
 
-### Diagnose the user's Install clicks — 2026-12-20
+### Verify Anime4K 3D and NNAO and stop — 2026-12-21
 
-Read-only investigation of the manual installation. Filtered the launcher's private log with rg and Python. From 21:10:32 to 21:10:38 five starts reached AriaDownloader and received status 200 with 444 files and 17,602,266,736 bytes. ps showed the service and launcher, with no active downloadIPC or aria2c process at inspection. Both executables were present. The target contained zero files and df reported 61 GiB available. The stall predates the cache cleanup. The logs do not establish why the transfer never started. No new launch, click or download.
+[Graphics preview](../native-graphics.md) records provenance, offline preparation, model differences, quality and timing. The first pan assertion shifted the fixed HUD. Corrected the reference to compare stationary HUD and moving geometry separately. Both scalar and pan checks passed. The initial development shell read a stale command offset when its script changed while open. The rebuilt viewer closed with status 0 and reopened with the private PNG and Courtyard available. Verified the two scalers, NNAO toggle, plain PNG bypass and divider in AppKit.
 
-### Prepare a user-run download script — 2026-12-20
+Graphics Preview.command --prepare, --test and --benchmark passed. ./test.sh passed including Swift, AppKit, Metal, Core ML, Go tests and vet, 23 Python tests and bundle checks. All 20 selected digest checks passed. Raw logs stay in .build/graphics. No live renderer changes or model redistribution. NNAO still needs paired calibrated data for use outside the fixture. No gameplay timing or compatibility claim.
 
-Add Download Identity V.command and Tools/GameTransfer.py, update Tools/StageGame.py, Tests/test_loadingbay.py, README.md and AGENTS.md. Provide visible progress, interruption and resume, and optional publication with explicit confirmation. Test against local fixtures only. A read-only manifest check matched the pinned 444 files and 17,602,266,736 bytes. The user will start the transfer.
+### Enable Anime4K and NNAO in a separate game trial — 2026-12-21
 
-### Hand off the manual downloader — 2026-12-20
+User requested in-game switches after the offline review. Keep the verified SSAO, SUPER and ordinary profiles intact. Use a new v4 control and private prefix. Substitute Anime4K only on eligible 2× spatial passes. Estimate normals and relative view depth from the verified forward depth candidate before later draws. Report skipped passes. Both local fork policy suites passed before work.
 
-`bash -n 'Download Identity V.command'` and its `--help` command passed. Read-only Python checks confirmed the isolated C: mapping, an empty destination, a working directory lock and the active launcher guard. `df -h .` reported 61 GiB free. `./test.sh` passed Swift checks, seven Python tests and ARM64 signature and bundle checks. Tests interrupted a synthetic transfer, resumed a partial with local curl and checked publication and refusal to replace existing data. A separate Python SIGINT probe stopped the synthetic pool with partial files intact. No live staging folder was created. The user controls download and publication. Full transfer, discovery and gameplay remain unverified.
+Plan Tools/Render/{Live*.hpp,Live*.metal,live.patch,embed.py,build.sh,Comparison.hpp,DepthTrace.hpp,clone-prefix.py}, Tools/Graphics/{Anime,Occlusion}.metal, Sources/{NativeRender,NativeMenu,NativePanel,Runner,Runtime,Command}.swift, Native and Graphics game commands, Tests/{NativeMenuTests.swift,NativeRenderTests.swift,depth-guest.sh,SsaoGuest.hpp,DepthGuest.cpp}, test helpers, docs/native-graphics.md, README.md, PLAN.md, AGENTS.md and this log.
 
-### Verify and publish the user's download — 2026-12-20
+### Verify live Anime4K and NNAO switches — 2026-12-21
 
-The user completed the transfer and requested closing Loading Bay, moving the files and reopening it for verification. Python compared the live pinned manifest against the staging tree. All 444 files and 18 directories matched, including each file length and MD5. No partial or rejected files remained. The destination was empty. Quit Loading Bay through its application menu and started `./Download\ Identity\ V.command --publish`.
+[Graphics trial report](../native-graphics.md) covers the v4 controls, separate profile, scope and rollback. Tools/Render/build.sh with --graphics passed local model checks, compilation and verification of 45 native files. The sandbox rejected external xcrun cache writes as before. ./build.sh, Graphics Identity V.command --prepare and --doctor passed. The clone verified 2,583 independent entries. Both guest architectures and D3D11 passed. Tests/depth-guest.sh --graphics passed direct and IDV_TEST_SPATIAL=1 runs including split, AA, resize, invalid depth and OFF. Added the closer test surface in Tests/DepthShaders.hpp. The 205-line fixture script keeps the temporary app and its synchronous host driver together. All other changed code is under 200 lines.
 
-### Confirm discovery remains blocked — 2026-12-20
+The first ./test.sh run hit the stale synthetic status timestamp after the additional AppKit actions. Generating a fresh timestamp at each report fixed it. The full rerun passed Swift, AppKit, Metal, Core ML, Go, 23 Python tests and bundle checks. Both fork suites passed again (5 and 15 tests). All 20 selected SHA-256 baselines, both git diff --check commands, patch forward and reverse checks, bash -n, CLI rejection checks and wc -l -c AGENTS.md passed. Raw evidence is private under .build/live, .build/depth and the new profile.
 
-Publication exited 0. Python found all 17,602,266,736 bytes under the isolated C:\Loading Bay Games\Identity V folder and the preserved empty directory tree in staging. Cua Driver launched IdentityV.app with --loadingbay. All four execution and D3D11 probes passed. The page still offered Install. One click at 22:15:10 reached prepareDownloadPackageInfo40 and AriaDownloader. No downloadIPC, aria2c or dwrg process was visible in subsequent ps checks. The observed menus offered no import action. Store navigation did not visibly change the page. A fresh Python comparison against the pinned manifest found all 444 files intact after the click. The cause of the stall is unconfirmed. Left Loading Bay open for the user. No manual install status, game login or gameplay verification.
+Verified both switches and AA through the launcher. Opened the copied client from Play Identity V. Confirmed direct bypass, enabled the process-local spatial switch and verified both scalers and return to MetalFX at 2668 × 1500. Left the game and panel running for the user. Later reports showed AA and NNAO active at 3024 × 1898 with intermittent depth misses. No account actions. Matched in-game quality, motion, memory and sustained timing remain open.
 
-### Check the official client startup path — 2026-12-20
+### Improve visible detail in Task 004 phase 4 — 2026-12-21
 
-Investigate the downloader and the next supported route without changing installation status or the 444 original files. The Wine service query returned RUNNING, aria2c --version printed 1.36.0 and downloadIPC --help started its process, which was stopped after six seconds. The pinned manifest specifies dwrg.exe as startup_path. Use a local .build/check-official-client.command and a separate APFS clone to check default startup with no arguments. Leave any login, terms and security prompts to the user.
+The user saw little difference. The graphics log ended with both options off and exit 0 after earlier AA and NNAO activity at 3024 × 1898. Add a switchable multiscale luminance filter in a new profile using the locked graphics build. Compare with the existing SUPER branch, including direct presentation. Keep all older profiles intact. Both fork checks passed.
 
-### Integrate the verified working copy — 2026-12-20
+Plan Tools/Render/{Comparison.hpp,Comparison.metal,build.sh,clone-prefix.py}, Sources/{NativeRender,Runtime,NativePanel,NativeMenu,Command}.swift, Tests/{NativeMetal,NativeRenderTests,NativeMenuTests,DetailTests}.swift, Tests/depth-guest.sh, test.sh, the Native and Detail game commands, README, docs/native-graphics.md, AGENTS.md and this log.
 
-The APFS clone passed 444 size and MD5 checks. The original client in the working copy opened without arguments on ARM64 FineWine and FEX. Its own updater requested 4,922.05 MiB. D3D11 feature level 11_1, Apple M3 Pro, MetalFX and the DXMT cache were observed. Add an optional client route in Sources/Local.swift, Runner.swift, Command.swift and Launcher.swift, Run Identity V.command, tests and docs. Keep both prior launch routes independent. Guard against duplicate starts and keep the original 16.39 GiB distribution untouched.
+### Check phase 4 Detail in the desktop session — 2026-12-21
 
-### Verify client launch controls — 2026-12-20
+The command session could not reach the Metal compiler service or Wine Mach port. The launcher passed all four probes through Run checks. The command-line open of the synthetic D3D11 app failed with OSStatus -10827. Add Tests/DetailPreview.swift for a visual comparison on the desktop with the same synthetic Metal checks and a draggable divider. Preserve the CLI test path.
 
-`./build.sh`, `./test.sh` and `bash -n 'Run Identity V.command'` passed. The new Swift tests reject a wrong profile, missing file, link, changed executable and duplicate launch. Seven Python tests and the bundle checks passed. Running `./Run\ Identity\ V.command --client` during the active game passed all signature checks and refused the duplicate as intended. Cua Driver confirmed both buttons in the selected Loading Bay profile. A new manifest comparison checked separate file identities and all 444 original MD5 values during the game patch. Progress reached 27.56%. The running session was started before the app rebuild. A fresh play session via the new button remains to be tested.
+### Verify phase 4 Detail and stop — 2026-12-21
 
-### Confirm the initial game update — 2026-12-20
+[Trial instructions and results](../native-graphics.md#compare-detail-in-play) cover direct and spatial scaling. Tools/Render/build.sh with --graphics verified the new runtime and 45 native files. ./build.sh and the root launcher --doctor passed. Detail Identity V.command --prepare cloned 2,586 independent entries before the shell probe failed. Completed the checks in the launcher and set SUPER 100% full frame with Detail on via --render. The client passed all four probes again. --status and the renderer log showed Detail at 1334 × 750, return to old SUPER, 70% split, zero bypass, then full strength. The View menu enabled 2668 × 1500. Both Anime4K models worked with Detail. NNAO reported no match at login. Reopened the control panel after its window disappeared and confirmed the menu and panel both showed active Detail with MetalFX. Left the client and comparison available with Anime4K and NNAO off. No account input, match, sustained timing or game quality verdict.
 
-The game wrote `[patch] finished, error_code: 0-no_error` at 23:21:53. Confirmed only the game restart prompt. The client restarted itself with the updated engine. Its log reports DirectX 11, Apple M3 Pro, current version 2.0.3181587, app version 2.0.2863424 and display version 2.151.128695.3181587. The working dwrg.exe SHA-256 still matches the pin. Closed the release notes and observed first-run shader compilation. No agreement, account or region interaction. Removed the temporary local launch script after verifying the permanent controls.
+./test.sh passed Go tests and vet, Swift checks, AppKit and controls before MTLCompilerService error 141 on both attempts. The same Metal checks passed in the signed desktop preview, including all six contrast comparisons. The separate contact, Core ML and pretrained GPU suites did not run to completion. Tests/depth-guest.sh --detail compiled the guest but LaunchServices refused the shell launch, so neither synthetic guest run is verified. The 220-line driver retains both sides of the temporary app handshake. Other changed code in this step stays under 200 lines.
 
-### Review the live session and package the launcher — 2026-12-20
+Separate swiftc type checks, 23 Python tests, both fork suites (5 and 15), CLI rejection checks, bash -n, local links, both git diff --check commands, codesign, 31 baseline hashes and wc -l -c AGENTS.md passed. Raw evidence stays in .build/detail, the private trial logs and .build/depth. Changes remain local.
 
-The user reports that the game runs well and requests a log review, a rebuilt app and a commit. Both the game and launcher are active. Inspect private evidence read-only, stage and verify the bundle separately, then replace the local build without closing the session. The workspace has no Git history. Initialize a local repository for source and documentation only. Update README.md, AGENTS.md and this log.
+### Investigate perceived Anime4K softness and stop — 2026-12-21
 
-### Verify the session and local package — 2026-12-20
+The user reports a softer image when enabling Anime4K. Detail Identity V.command --status and rg on the current client log showed MetalFX → Anime4K AA → standard at 1512 × 949 to 3024 × 1898 with Detail active, SUPER 100% and NNAO off. Live.hpp substitutes the scaler. Anime.metal adds a learned brightness residual over bilinear RGB, which can leave fine edges softer. No matched gameplay pixel comparison or setting changes.
 
-`rg` and Python checked the game, updater and Wine logs. The post-update session started at 23:22:08. A timeout at 23:33:10 recovered at 23:33:12.854 (2.63 s). WorldBattleTrain appeared at 23:36:44. Eight high_delay_info entries and some failed resource, shader and audio loads warrant monitoring. No fatal exception, GPU device loss or crash dump was found. macOS `log show` recorded a quit event from the Dock and exit status 0 at 23:41:32. The working dwrg.exe matched the SHA-256 pin.
+### Finalize Task 004 phase 4 locally — 2026-12-21
 
-Ran `./build.sh` and `./test.sh` in a clean staging directory. Swift checks, seven Python tests and bundle validation passed. `diff -qr` confirmed the staged sources and rebuilt bundle matched the originals. Swapped the app directories atomically and retained the earlier build privately. `bash -n` passed for both command files and both shell scripts. `./Run\ Identity\ V.command --check-loadingbay` passed all five signatures, doctor checks and x86/x64 execution and D3D11 probes (37/37 and 38/38). No game relaunch, full match, input, audio or sustained FPS test was performed during packaging.
+The user requested a commit followed by a final build. Include the phase 4 preview tools, graphics and Detail trials, controls, tests and documentation. Preserve the selected runtime, saved settings, installers and private model data. Check the staged diff, build the ARM64 launcher and offline graphics runtime from the committed source, then verify the outputs. No publication or further image tuning.
 
-### Save the first local revision — 2026-12-20
+### Verify the final phase 4 build and stop — 2026-12-21
 
-Updated PLAN.md and the launch notes. `git init -b main` created the local repository. Reviewed 32 staged text files and checked ignore rules with `git check-ignore -v`. The app, installers, build products, runtime, game data and private evidence remain local. `wc -l -c AGENTS.md` reported 48 lines and 4,394 bytes. Launcher.swift (204 lines) and Tests/Core.swift (215 lines) are unchanged and below the 250-line review threshold. Stop after committing the verified sources and documentation locally.
+The user is satisfied with SUPER and remains unconvinced by the AI effects. Keep SUPER Identity V.command for regular play at the existing 100% full frame setting. Leave Anime4K and NNAO optional in the separate trials. No runtime, profile or settings replacement.
 
-### Publish the initial source revision — 2026-12-20
+Committed phase 4 as ac823eb. ./build.sh and Tools/Render/build.sh --graphics completed after the commit. The graphics build verified 45 native files. Both --doctor checks, strict signatures, shasum -a 256 -c and git diff --check passed. Compared with the prepared Detail trial, the launcher matched after removing signatures from temporary copies, the probes and gamepad matched byte for byte and the runtime differed only in JSON serialization and two build timestamps in d3d11.dll. No client relaunch. Local evidence and build hashes are in .build/phase4-final.
 
-The user requested publication to [Identity_V_MacOS](https://github.com/lucifer0x2/Identity_V_MacOS). The public repository had no branch history. GitHub CLI authentication returned HTTP 401. The configured Git transport was SSH and `git push --dry-run origin main:main` succeeded.
+./test.sh passed Go tests and vet, Swift compilation, AppKit and controls before the same Metal service error 141. The earlier desktop Metal checks cover the same code. Separate type checks, 23 Python tests and both fork suites (5 and 15) passed. No fresh full GPU suite or gameplay timings. Tests/depth-guest.sh is 220 lines to keep the fixture and host handshake together. All other changed code is within 200 lines.
 
-`git push --set-upstream origin main:main` published b9943a4. `git ls-remote --symref origin HEAD refs/heads/main` confirmed both references matched the local commit. Keep the source repository separate from the local app and game data. No release assets were uploaded.
+### Package the Finder app with the original game icon — 2026-12-21
+
+The user wants a .app with the original Identity V icon. Reuse the installed dwrg.app icon locally. Give the regular launcher a SUPER profile backed by the existing isolated SUPER runtime and prefix. Keep the original profile selections, launcher resources, installers and other trials available. Plan build.sh, Resources/Info.plist, Sources/{Local,Launcher,LauncherProfile,GamepadPanel,GamepadSession}.swift, Tests/{Core,LauncherProfileTests}.swift, test.sh, README, AGENTS and this log. Verify signatures, icon contents, profile routing and the Finder window.
+
+### Merge SUPER and Loading Bay in IdentityV.app — 2026-12-21
+
+The Finder icon and launcher header matched the original icon after a bundle timestamp refresh and explicit AppKit icon load. The initial app passed the four GUI probes. A fixture URL comparison needed normalized paths. The user found separate profiles confusing. Keep the main Loading Bay working copy, prefix and logs for all play modes. Install only the verified phase 2 runtime under the private state folder, preserve the old trial and nightly, and use one game action. Keep Loading Bay available for maintenance. Revise the Finder changes above plus Sources/{Command,NativeRender,NativePanel,Runtime}.swift, Run Identity V.command, SUPER Identity V.command and docs/native-super.md. Check the unified CLI, shared controls, rollback files, launch and gamepad routing.
+
+### Verify the shared app and isolate a test blocker — 2026-12-21
+
+Installed the verified phase 2 Runtime with cp -cR and compared it using diff -qr. The nightly and archived trials remain in place. Only the runtime was copied. The main game and maintenance launcher retain the existing Loading Bay prefix. Backed up registry files and the update timestamp before running checks. Both regular shortcuts now open the same app. The old trial remains available through Native Identity V.command --super.
+
+./build.sh and --doctor for both runtimes passed. Finder showed the game icon, one Play Identity V button and the three Graphics modes. Tools offered Open Loading Bay and Run checks. The first Wine startup showed a Mono installation prompt that closed before a cancel action could be confirmed. No install was requested by the agent. Wine reported menu builder, Bluetooth and USB setup warnings. All four x86/x64 execution and D3D11 probes passed at feature level 11_0. The app binary and SUPER shortcut agreed after --render off, on at 75% split and super at 100% full frame. shasum -a 256 -c confirmed six unchanged baseline files.
+
+./test.sh passed icon, Go, Swift, menu, control, unified runtime, prefix and saved preference tests twice before MTLCompilerService error 141 blocked the GPU suite. No shader changes. Separate swiftc checks for Configure and Service, 23 Python tests, bash -n, plutil, codesign, arm64, git diff --check and wc -l -c AGENTS.md passed. Changed code is at most 200 lines per file. Updated idle and check text after the first desktop run. No live client or match test. Raw evidence remains local in .build/unified and the private logs.
+
+### Deliver the unified Finder app and stop — 2026-12-21
+
+Rebuilt da915f8 with ./build.sh. Strict deep signature verification, plutil, cmp of the original icon, --doctor for the installed runtime, both --status paths and six baseline hashes passed. Reopened IdentityV.app in the desktop session. Confirmed one Play button, the original icon, SUPER at 100% with split off and Open Loading Bay under Tools. Run checks passed all four probes again without waiting for a setup prompt. Left the launcher open. The separate Metal test limitation above remains.
+
+### Switch the installed FineWine bundle to the local fork — 2026-12-21
+
+The user requests the local fork. The active FineWine GUI is nightly 79610e8. The main launcher already uses the phase 2 fork binaries, but generated dwrg, Loading Bay and gamepad links still point at the nightly bundle. No guest or Wine server was active. Stage the verified Task 003 local app with the phase 2 runtime, verify signatures and provenance, then preserve the original in private rollback storage. Align Sources/{Local,Runtime,Launcher,Command,Runner}.swift, Run Identity V.command and Tests/LauncherProfileTests.swift. Update README, native-super notes, AGENTS and this log. Verify the active GUI, helper paths, both architectures, D3D11, saved settings and client hashes. No upstream imports or account actions.
+
+### Verify the installed local FineWine fork and stop — 2026-12-21
+
+Staged the verified Task 003 local app, copied the phase 2 manifest and ARM64X d3d11.dll, compared the complete runtime with diff -qr and signed the staged app ad hoc. The fork verifier checked 45 native files. In this command session codesign reported an invalid signature for the original nightly and also failed the /usr/bin/true system trust control. The old signature result remains inconclusive. Preserved the nightly, detached runtime and three old links under .identityv/rollback-20261221. No original code imports, downloads, game modifications or system installations.
+
+The original app's hidden windows did not accept Quit. After confirming no Wine guests or server, sent TERM only to the idle project nightly and confirmed it exited. Moved the local fork into .identityv/FineWine.app. Verified all 18 program links with realpath before and after desktop checks. Rebuilt with ./build.sh and reopened both apps. ps and lsof matched the installed fork. plutil confirmed the local bundle identifier. Strict deep codesign passed on both installed apps. --doctor and the GUI log identified the locked SUPER v2 fork. Tools → Run checks passed both architectures and D3D11 at 11_0, with menu builder and Bluetooth warnings. --status showed SUPER 100% full frame. cmp matched the prefix D3D11 DLL and shasum -a 256 -c matched the client, launcher, trial and archived nightly files.
+
+./test.sh passed the icon, Go tests and vet, Swift type checks, AppKit, fork selection, metadata rejection and control tests before the separate Metal compiler service error 141. No shaders changed. Both fork suites passed twice (5 and 15). Separate Configure and Service type checks, 23 Python tests, bash -n, git diff --check and wc -l -c AGENTS.md passed. Changed code is at most 200 lines per file. Private evidence stays in .build/fork-active and the launcher logs. No account or gameplay testing. Both apps remain open.
+
+### Embed the runtime and copy game data to Application Support — 2026-12-21
+
+The user requests the fork runtime inside IdentityV.app and a full copy of the game under ~/Library/Application Support/com.netease.idv.finewine. Preserve the source on its original volume as a backup. Use the existing client and launcher, personal settings and game data only in the private profile. Stage the complete loadingbay directory, verify contents before switching, and keep the app free of personal data. Plan build.sh, Resources/Info.plist, Sources/{Local,Runtime,Command,Launcher,LoginLink,LoginPrompt}.swift, setup and profile tests, regular command shortcuts, documentation and this log. Preserve trial isolation. Verify the installed app and the source backup separately.
+
+### Verify the installed bundle and independent game copy and stop — 2026-12-21
+
+Copied the full loadingbay directory into private staging under Application Support with cp -pRP and a locked game folder. Compared 7,374 separate regular files (42,785,454,448 bytes) byte for byte, checked links, inventory and drive mapping, then published under com.netease.idv.finewine. Rebased 18 generated Wine links and seven registry references in the copy only. The final inventory of 8,396 original entries matched their original types, sizes, timestamps and link destinations. No changed game or installer files in the source.
+
+./build.sh staged the embedded fork runtime and notices. Installed an independent copy at /Applications/IdentityV.app without replacing an existing app. Diff, strict deep signatures, plutil, --doctor, icon, original hashes and internal runtime symlinks passed. Opened the installed app and ran Tools → Run checks. All four execution and D3D11 probes passed at feature level 11_0. The new log was in Application Support and retained the menu builder and Bluetooth warnings. --status showed SUPER 100% full frame outside the workspace sandbox, which blocks opening that control for writing. Original backup remained unchanged. No game, login or second Mac test.
+
+Added GameSetup and GameImport for first run with an existing trusted client folder. The regular shortcut and Tools/StageGame.py use the live profile. ./test.sh passed Go, Swift, menu, controls, synthetic relocation and import protection tests before the usual MTLCompilerService error 141. Separate Configure and Service checks, 23 Python tests, bash -n, git diff --check and wc -l -c AGENTS.md passed. Changed code stays within 200 lines per file. Evidence and one-time copy utilities are private in .build/portable. The local ad hoc build has no notarization.
+
+### Remove the extra pre-update distribution — 2026-12-21
+
+The user explicitly requests removal of the 16.39 GiB pre-update copy in Application Support. Compare the 444 files against the original workspace backup first. Keep IDV-Check, Loading Bay itself, settings, installers and the backup intact. Verify disk usage and the active client after removal.
+
+### Verify duplicate removal and stop — 2026-12-21
+
+The first size guard stopped before deletion due to a mistyped expected byte count. Measured both directories independently. They each contained 444 files and 17,602,266,736 bytes. The local cleanup script compared all files byte for byte and checked for open files with lsof before removing only the pre-update directory in Application Support. The backup inventory, active client inventory and pinned dwrg.exe SHA-256 matched after removal. du -sk for the active profile dropped from 41,795,016 to 24,605,244 KiB. df -k showed 50,358,508 KiB available. Raw evidence remains in .build/portable/remove-duplicate.log. No launcher changes or game launch.
+
+### Prepare the current branch for publication — 2026-12-21
+
+The user requested a commit and push of feature/task-004-native-super. Reviewed the six unpublished commits and the remaining documentation changes. git diff --check passed against the upstream branch. The outgoing file list excludes the app, runtime, game, installers and private logs. No code changes since the installed bundle checks. Push only the current branch to origin and compare the remote head with the local commit.

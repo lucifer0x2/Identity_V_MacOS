@@ -4,18 +4,20 @@ import fcntl
 import hashlib
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 
 if __package__:
     from .GameTransfer import CURL, download, valid
-    from .loadingbay import PROFILE, destination, require
+    from .loadingbay import destination, require
 else:
     from GameTransfer import CURL, download, valid
-    from loadingbay import PROFILE, destination, require
+    from loadingbay import destination, require
 
 ENDPOINT = "https://api.loadingbay.com/app/v1/file_distribution/download_app?app_id=40&version=1"
 PIN = "fe8647858338f62e222831402fe9d8d235b3412fc7de0c1f248071c4e6eb2db0"
+PROFILE = Path.home() / "Library/Application Support/com.netease.idv.finewine/loadingbay"
 STAGE = PROFILE / "stage-40-1278"
 GAME = STAGE / "Identity V"
 

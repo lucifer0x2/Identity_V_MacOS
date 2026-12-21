@@ -29,7 +29,7 @@ struct LoginPrompt: ViewModifier {
                 Task {
                     defer { busy = false }
                     do {
-                        try await Task.detached { try request.forward(root: Local.current.root) }.value
+                        try await Task.detached { try request.forward() }.value
                         message = "Link sent. Check the login result in Loading Bay."
                     } catch {
                         failed = true

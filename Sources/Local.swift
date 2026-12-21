@@ -9,26 +9,56 @@ struct Problem: LocalizedError {
 struct Local {
     let root: URL
     let loadingBay: Bool
+    let application: URL?
 
-    init(root: URL, loadingBay: Bool = false) {
+    init(root: URL, loadingBay: Bool = false, application: URL? = nil) {
         self.root = root
         self.loadingBay = loadingBay
+        self.application = application
     }
 
-    var state: URL { root.appendingPathComponent(".identityv") }
+    static let supportName = "com.netease.idv.finewine"
+    static func active(loadingBay: Bool) -> Local {
+        let app = Bundle.main.bundleURL
+        // Diagnostic copies have unique bundle identifiers and isolated prefixes.
+        guard Bundle.main.bundleIdentifier == "local.identityv.launcher" else {
+            return Local(root: app.deletingLastPathComponent(), loadingBay: loadingBay)
+        }
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return Local(root: support.appendingPathComponent(supportName), loadingBay: loadingBay, application: app)
+    }
+
+    var state: URL { application == nil ? root.appendingPathComponent(".identityv") : root }
     var profile: URL { loadingBay ? state.appendingPathComponent("loadingbay") : state }
     var prefix: URL { profile.appendingPathComponent("prefix") }
     var installer: URL { root.appendingPathComponent("Identity_V_setup.exe") }
     var standaloneInstaller: URL {
         state.appendingPathComponent("installers/identityv_setup_neox2_oversea_release_240912.exe")
     }
-    var runtime: URL { state.appendingPathComponent("FineWine.app/Contents/Resources/Runtime") }
+    var resources: URL {
+        (application ?? root.appendingPathComponent("IdentityV.app")).appendingPathComponent("Contents/Resources")
+    }
+    var runtime: URL {
+        if application != nil { return resources.appendingPathComponent("Runtime") }
+        return state.appendingPathComponent("FineWine.app/Contents/Resources/Runtime")
+    }
+    var gameRuntime: URL? {
+        if application != nil { return runtime }
+        // Trials have their own explicit runtime and no installed FineWine bundle.
+        return FileManager.default.fileExists(atPath: state.appendingPathComponent("FineWine.app").path) ? runtime : nil
+    }
+
+    func selectedRuntime(_ saved: String?) -> URL {
+        if let gameRuntime { return gameRuntime }
+        if let saved, !saved.isEmpty { return URL(fileURLWithPath: saved) }
+        return runtime
+    }
     var logs: URL { profile.appendingPathComponent("logs") }
     var gameConfig: URL { profile.appendingPathComponent("game.txt") }
     var drive: URL { prefix.appendingPathComponent("drive_c") }
-    var resources: URL { root.appendingPathComponent("IdentityV.app/Contents/Resources") }
 
-    static let current = Local(root: Bundle.main.bundleURL.deletingLastPathComponent())
+    static let current = active(loadingBay: false)
+    var hasClient: Bool { loadingBay && FileManager.default.fileExists(atPath: clientPath.path) }
     static let installerDigest = "508c96dd4320a40da830d3f75fca5c95eacf60e05e74794738c0f57c23bd368a"
     // Microsoft winget-pkgs, NetEase.IdentityV 2.0.0.1, international x86 installer.
     static let standaloneDigest = "f25ab7e8cc61c4626a6d67d65dee68f147d2e12f8c804a08e46d1bb5b357635a"
@@ -120,11 +150,16 @@ struct Local {
               FileManager.default.fileExists(atPath: path.path) else {
             throw Problem("Missing the separate Identity V client or its Loading Bay C: drive.")
         }
-        guard try Self.machine(path) == 0x8664,
+        try Self.verifyClient(path)
+        return path
+    }
+
+    static func verifyClient(_ path: URL) throws {
+        guard path.resolvingSymlinksInPath().path == path.path,
+              try Self.machine(path) == 0x8664,
               try Self.digest(path) == "1d20cd83826f5246add41992d517cc390cace83ecc0528faa222d12e9b51c45e" else {
             throw Problem("The client executable changed. Verify the official update before launching.")
         }
-        return path
     }
 
     func game() throws -> URL {

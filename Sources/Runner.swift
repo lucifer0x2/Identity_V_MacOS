@@ -24,6 +24,7 @@ struct Runner {
             try? log.write(contentsOf: Data((text + "\n").utf8))
         }
         note("ARM64 • \(ProcessInfo.processInfo.operatingSystemVersionString) • MSync requested: \(sync)")
+        if runtime.installedFork { note("FineWine local fork · " + Runtime.forkID) }
         let probes = [("386", UInt16(0x14c), Int32(37)), ("amd64", 0x8664, 38)]
         for (name, arch, status) in probes {
             let probe = local.resources.appendingPathComponent("check-\(name).exe")
@@ -54,8 +55,13 @@ struct Runner {
             // Original LoadingBay internet shortcut for the international game.
             arguments = ["loadingbay://mygame/?gameId=40"]
         }
+        let native = action == .client && runtime.nativeControl
+        if native {
+            let mode = try NativeRender(local, runtime: runtime).current()
+            note("IDV Native requested: \(mode.rawValue)")
+        }
         let code = try run(program, arguments: arguments,
-                           probe: false, log: log, rendererPath: rendererPath)
+                           probe: false, log: log, rendererPath: rendererPath, native: native)
         note("\(program.lastPathComponent) exit \(code)")
         if action == .install && code == 1 {
             throw Problem("LoadingBay setup failed to initialize. Its x64-only installer excludes ARM64 Windows. See \(logURL.lastPathComponent).")
@@ -88,7 +94,7 @@ struct Runner {
     }
 
     private func run(_ exe: URL, arguments: [String], probe: Bool, log: FileHandle,
-                     rendererPath: String? = nil) throws -> Int32 {
+                     rendererPath: String? = nil, native: Bool = false) throws -> Int32 {
         try Runtime.checkArm64(runtime.loader)
         try Runtime.checkArm64(runtime.server)
         let p = Process()
@@ -97,6 +103,11 @@ struct Runner {
         p.arguments = [exe.path] + arguments
         var env = runtime.environment(local, hud: !probe && hud, sync: sync)
         if let path = rendererPath { env["DXMT_LOG_PATH"] = path }
+        if native {
+            env["IDV_NATIVE_RENDER"] = runtime.nativeGraphics ? "v4" : runtime.nativeSSAO ? "v3" : (runtime.nativeComparison ? "v2" : "v1")
+            env["FINEWINE_METALFX_AUTO"] = "0"
+            env["DXMT_LOG_LEVEL"] = "info"
+        }
         p.environment = env
         p.standardOutput = log
         p.standardError = log

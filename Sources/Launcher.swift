@@ -7,100 +7,85 @@ struct IdentityLauncher: App {
         if CommandLine.arguments.count > 1, CommandLine.arguments[1].hasPrefix("--") {
             Command.run(Array(CommandLine.arguments.dropFirst()))
         }
+        if let url = Bundle.main.url(forResource: "IdentityV", withExtension: "icns"),
+           let icon = NSImage(contentsOf: url) {
+            NSApplication.shared.applicationIconImage = icon
+        }
     }
 
     var body: some Scene {
-        Window("Identity V", id: "main") { LauncherView() }
+        Window("Identity V", id: "main") { GameSetup() }
             .windowResizability(.contentSize)
     }
 }
 
 struct LauncherView: View {
-    @AppStorage("useLoadingBay") private var useLoadingBay = false
-    private var local: Local { Local(root: Local.current.root, loadingBay: useLoadingBay) }
+    private static var installed: Local? { Local.active(loadingBay: true).hasClient ? .active(loadingBay: true) : nil }
+    @AppStorage("useLoadingBay") private var bay = false
+    private var local: Local { Self.installed ?? Local.active(loadingBay: bay) }
     @AppStorage("runtimePath") private var runtimePath = ""
     @AppStorage("sync") private var sync = true
     @AppStorage("hud") private var hud = false
     @State private var busy = false
     @State private var failed = false
-    @State private var message = "Run checks to verify the runtime signatures, Windows execution and graphics."
+    @State private var message = "Compatibility checks run automatically before play."
     @State private var game = (try? Local.current.game().lastPathComponent) ?? "Choose after installation"
     @State private var confirmInstall = false
     @State private var confirmStandalone = false
-    @State private var confirmDownload = false
 
-    private var runtimeURL: URL {
-        runtimePath.isEmpty ? local.runtime : URL(fileURLWithPath: runtimePath)
-    }
+    private var runtimeURL: URL { local.selectedRuntime(runtimePath) }
     private var hasRuntime: Bool {
         FileManager.default.fileExists(atPath: Runtime.locate(in: runtimeURL).appendingPathComponent("runtime.json").path)
     }
 
     var body: some View {
+        let runtime = try? Runtime(runtimeURL)
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Image(systemName: "gamecontroller.fill").font(.largeTitle).foregroundStyle(.teal)
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52)
                 VStack(alignment: .leading) {
                     Text("Identity V").font(.title.bold())
-                    Text("Apple Silicon   /   ARM64 Wine + FEX").foregroundStyle(.secondary)
+                    Text(runtime?.installedFork == true
+                         ? "FineWine fork · ARM64 + FEX" : "Apple Silicon · ARM64 Wine + FEX").foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Logs", systemImage: "folder") {
-                    do { try local.prepare(); NSWorkspace.shared.open(local.logs) }
-                    catch { failure(error) }
+                Menu("Tools") {
+                    if Self.installed != nil {
+                        Button("Run checks") { start(.check) }.disabled(busy || !hasRuntime)
+                        if (try? local.game()) != nil {
+                            Button("Open Loading Bay…") { start(.play) }.disabled(busy || !hasRuntime)
+                        }
+                        if local.gameRuntime == nil { Button("Choose runtime…") { chooseRuntime() }.disabled(busy) }
+                        Divider()
+                    }
+                    Button("Show logs") {
+                        do { try local.prepare(); NSWorkspace.shared.open(local.logs) }
+                        catch { failure(error) }
+                    }
+                    Button("Analyze log…") { analyze() }
+                }.fixedSize()
+                if Self.installed != nil {
+                    Button("Play Identity V", systemImage: "play.fill") { start(.client) }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .disabled(busy || !hasRuntime)
                 }
             }
             Divider()
-            VStack(alignment: .leading, spacing: 14) {
-                Picker("Profile", selection: $useLoadingBay) {
-                    Text("Standalone").tag(false)
-                    Text("Loading Bay").tag(true)
-                }.pickerStyle(.segmented)
-                    .onChange(of: useLoadingBay) {
-                        failed = false
-                        message = useLoadingBay
-                            ? "Use the separate C: drive in Loading Bay. Keep the original game folder intact."
-                            : "Using the original standalone installation."
-                    }
-                HStack {
-                    label("Runtime", hasRuntime ? "FineWine selected" : "Standalone runtime required")
-                    Spacer()
-                    Button("Download") { confirmDownload = true }
-                        .disabled(FileManager.default.fileExists(atPath: local.runtime.path))
-                    Button("Choose…") { chooseRuntime() }
-                }
-                HStack {
-                    label("Compatibility", "Windows x86, x64 and D3D11")
-                    Spacer()
-                    Button("Run checks") { start(.check) }.disabled(!hasRuntime)
-                    Menu("Install game") {
-                        Button("Identity V standalone (2024)…") { confirmStandalone = true }
-                            .disabled(!FileManager.default.fileExists(atPath: local.standaloneInstaller.path))
-                        Button("LoadingBay (x64 Windows only)…") { confirmInstall = true }
-                    }.fixedSize().disabled(!hasRuntime || useLoadingBay)
-                }
-                HStack {
-                    label("Windows client", useLoadingBay ? "Identity V (working copy)" : game)
-                    Spacer()
-                    if useLoadingBay {
-                        Button("Open Loading Bay") { start(.play) }
-                            .disabled(!hasRuntime || (try? local.game()) == nil)
-                    } else { Button("Choose .exe…") { chooseGame() } }
-                    Button(useLoadingBay ? "Play Identity V" : "Play", systemImage: "play.fill") {
-                        start(useLoadingBay ? .client : .play)
-                    }.buttonStyle(.borderedProminent)
-                        .disabled(!hasRuntime || (useLoadingBay
-                            ? !FileManager.default.fileExists(atPath: local.clientPath.path)
-                            : (try? local.game()) == nil))
-                }
+            if Self.installed == nil {
+                setup.disabled(busy)
                 Divider()
-                HStack(spacing: 16) {
-                    Toggle("MSync", isOn: $sync)
-                    Toggle("Metal HUD & logging", isOn: $hud)
-                    Spacer()
-                    Button("Analyze log…") { analyze() }
-                }
+            }
+            if local.loadingBay, let runtime, let control = try? NativeRender(local, runtime: runtime) {
+                NativePanel(control: control).id(runtimeURL)
+                Divider()
+            }
+            HStack(spacing: 16) {
+                Toggle("MSync", isOn: $sync)
+                Toggle("Metal HUD & logging", isOn: $hud)
             }.disabled(busy)
+            if local.loadingBay {
+                GamepadPanel(local: local, runtimeURL: runtimeURL, sync: sync).id(local.root)
+            }
             HStack {
                 if busy { ProgressView().controlSize(.small) }
                 Text(message).textSelection(.enabled).foregroundStyle(failed ? Color.red : Color.secondary)
@@ -108,11 +93,36 @@ struct LauncherView: View {
         }
         .padding(24).frame(width: 600)
         .modifier(LoginPrompt(busy: $busy, failed: $failed, message: $message))
-        .alert("Download standalone FineWine?", isPresented: $confirmDownload) {
-            Button("Download") { download() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Third-party nightly build dated 19 Dec 2026 from stoicswe/FineWine on GitHub. The ZIP is checked against the release digest. Run checks separately to execute it.")
+    }
+
+    private var setup: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Picker("Setup", selection: $bay) {
+                Text("Standalone").tag(false)
+                Text("Loading Bay").tag(true)
+            }.pickerStyle(.segmented)
+            HStack {
+                label("Runtime", hasRuntime ? "Local runtime selected" : "Choose a local runtime")
+                Spacer()
+                Button("Choose…") { chooseRuntime() }.disabled(local.gameRuntime != nil)
+            }
+            HStack {
+                label("Compatibility", "Windows x86, x64 and D3D11")
+                Spacer()
+                Button("Run checks") { start(.check) }.disabled(!hasRuntime)
+                Menu("Install game") {
+                    Button("Identity V standalone (2024)…") { confirmStandalone = true }
+                        .disabled(!FileManager.default.fileExists(atPath: local.standaloneInstaller.path))
+                    Button("LoadingBay (x64 Windows only)…") { confirmInstall = true }
+                }.fixedSize().disabled(!hasRuntime || local.loadingBay)
+            }
+            HStack {
+                label("Windows client", bay ? "Loading Bay" : game)
+                Spacer()
+                if !bay { Button("Choose .exe…") { chooseGame() } }
+                Button(bay ? "Open Loading Bay" : "Play") { start(.play) }
+                    .disabled(!hasRuntime || (try? local.game()) == nil)
+            }
         }
         .alert("Run the supplied Windows installer?", isPresented: $confirmInstall) {
             Button("Run installer") { start(.install) }
@@ -172,24 +182,10 @@ struct LauncherView: View {
         } catch { failure(error) }
     }
 
-    private func download() {
-        failed = false
-        busy = true
-        message = "Downloading and verifying FineWine…"
-        Task {
-            defer { busy = false }
-            do {
-                try await Release.acquire(local)
-                runtimePath = ""
-                message = "Standalone runtime ready for checks."
-            } catch { failure(error) }
-        }
-    }
-
     private func start(_ action: Runner.Action) {
         busy = true
         failed = false
-        message = "Checking guests and graphics, then waiting for the selected process to exit…"
+        message = action == .check ? "Checking x86, x64 and D3D11…" : "Running checks and waiting for the app to exit…"
         let selected = runtimeURL, layout = local, overlay = hud, msync = sync
         Task {
             defer { busy = false }

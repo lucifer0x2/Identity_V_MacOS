@@ -12,7 +12,9 @@
 <key>CFBundleURLSchemes</key><array><string>loadingbay</string></array>
 </dict></array>
 <key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>FineWineChannel</key><string>local</string>
+<key>FineWineBundleIdentifier</key><string>io.github.lucifer0x2.FineWine</string>
 <key>LSMinimumSystemVersion</key><string>26.0</string>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

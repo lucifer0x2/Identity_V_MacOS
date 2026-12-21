@@ -37,7 +37,6 @@ struct CoreTests {
         try local.prepare()
         try checkPE(local)
         try checkRuntime(local)
-        try checkReleases()
         try checkFrames()
         let link = "loadingbay://mygame?code=demo&state=test"
         try require(LoginLink(URL(string: link)!) != nil, "official login route")
@@ -45,7 +44,7 @@ struct CoreTests {
                     "loadingbay://other?code=x&state=x", "loadingbay://mygame?code=&state=x"] {
             try require(LoginLink(URL(string: bad)!) == nil, "invalid login link")
         }
-        print("Local storage, runtime validation, release selection and frame analysis passed.")
+        print("Local storage, runtime validation and frame analysis passed.")
     }
 
     static func checkPE(_ local: Local) throws {
@@ -100,6 +99,7 @@ struct CoreTests {
         let mapping = bay.prefix.appendingPathComponent("dosdevices/c:")
         try fm.createDirectory(at: mapping.deletingLastPathComponent(), withIntermediateDirectories: true)
         try fm.createSymbolicLink(at: mapping, withDestinationURL: bay.drive)
+        try checkNative(bay, runtime)
         try reject("client in standalone profile") { _ = try local.client() }
         try reject("no client fallback") { _ = try runner.perform(.client) }
         try fm.createDirectory(at: bay.clientPath.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -184,27 +184,12 @@ struct CoreTests {
         try fm.createSymbolicLink(at: mappings.appendingPathComponent("z:"), withDestinationURL: URL(fileURLWithPath: "/"))
         _ = try runner.perform(.play)
         try checkProfiles(local, runner.runtime)
+        try checkLauncherProfile(local, runner.runtime)
         let logs = try fm.contentsOfDirectory(atPath: local.logs.path)
         try require(logs.filter { $0.hasSuffix(".dxmt") }.count == 1, "per-launch renderer directory")
         print("Process and exit handling passed with a native test double")
         try fm.removeItem(at: fex.appendingPathComponent("xtajit.dll"))
         try reject("missing 32-bit translator") { _ = try Runtime(folder) }
-    }
-
-    static func checkReleases() throws {
-        let hash = Release.archiveDigest
-        func asset(_ name: String, _ digest: String? = nil, _ host: String = "github.com") -> Release.Asset {
-            let path = "https://\(host)/\(Release.repo)/releases/download/\(Release.tag)/\(name)"
-            return .init(name: name, digest: digest, browser_download_url: URL(string: path)!, size: 1000)
-        }
-        let file = asset("FineWine-beta.zip", hash)
-        let valid = Release(tag_name: Release.tag, assets: [file, asset("finewine-patcher-beta.zip", hash)])
-        try require(try valid.standalone().name == file.name, "standalone selected")
-        for files in [[file, file], [asset(file.name)], [asset(file.name, hash, "example.org")],
-                      [asset(file.name, "sha256:" + String(repeating: "a", count: 64))],
-                      [asset("FineWine-patcher-123.zip", hash)]] {
-            try reject("unsafe download") { _ = try Release(tag_name: Release.tag, assets: files).standalone() }
-        }
     }
 
     static func checkFrames() throws {

@@ -1,0 +1,55 @@
+# DLSS 5 and 3D image quality on Apple Silicon
+
+Research on 2026-12-21 against IdentityV `1160033`, client `2.151.128695.3181587`, FineWine nightly `79610e8` and the separate [Task 003](../tasks/003-locked-finewine-handoff.md) candidate. The host is an Apple M3 Pro with 14 GPU cores and 18 GB of unified memory on macOS 26.7.3.
+
+## Decision
+
+Keep the playable profile unchanged. For sharper moving edges, test the existing D3D11 Super Resolution path through DXMT on a disposable nightly profile. For changes to lighting and materials, evaluate a small neural model offline first. There is no demonstrated real-time DLSS 5 integration for this client on this Mac.
+
+| Goal | Feasibility | Deciding factor |
+| --- | --- | --- |
+| Official NVIDIA DLSS 5 neural rendering (NR) | Unsupported on this setup | No supported local NVIDIA execution path or evidence of a game NR pass |
+| Community NR on screenshots or short clips | Plausible research experiment | Requires separately authorized model data and a local quality comparison |
+| Continuous NR through window capture | Poor prospect for responsive play | Extra GPU work, stale frames, HUD processing and no engine motion data through capture |
+| MetalFX Temporal via the game's DLSS Super Resolution (SR) interface | Worth testing | Native GPU test passed. Game-side NGX initialization currently fails |
+| Higher game render resolution with MetalFX Spatial | Best baseline | Already working at several sizes. Compare quality and frame times at a fixed output size |
+
+## What the game and runtime actually do
+
+1. The working copy reports DirectX 11. The latest client launch log records MetalFX Spatial scaling a 1334×750 back buffer to 2668×1500. That is four times the pixel count at presentation. The log does not establish the resolution of every 3D pass. [Runner](../Sources/Runner.swift) starts the client and collects logs. It receives no per-frame textures.
+2. The 723-file working copy had no NGX, DLSS or Streamline DLL. Neither `dwrg.exe` nor `neox_engine.dll` showed those DLLs in its static imports. **The engine still tries NGX.** All five retained game logs contain `NVIDIA NGX SDK: Init failed, N` and `DLSS: failed to init SDK.` The client launch logs alone miss this.
+3. Engine strings include `nvngx.dll`, `NVSDK_NGX_D3D11_Init`, `ExecuteDLSS`, `SUPER_RESOLUTION_MODE_DLSS`, `DLSS.Input.MV.Subrect.Base.X` and `DLSS.Input.Depth.Subrect.Base.X`. These are consistent with an SR path. No `nvngx_dlssnr`, `DLSSNR`, `NeuralRendering` or `sl.interposer` markers appeared in the ASCII or UTF-16LE checks. Strings cannot establish which features the game enables, what its UI exposes or whether usable motion data reaches DXMT.
+4. The nightly includes DXMT's `nvngx.dll` and `nvapi64.dll`. Its NGX shim exports 14 of the 15 distinct D3D11 NGX names found in the engine. It exports `EvaluateFeature` but lacks the `EvaluateFeature_C` variant. The variant may be optional. This comparison does not diagnose the startup error.
+5. [Runtime.environment](../Sources/Runtime.swift) filters inherited variables and imports DXMT defaults from the manifest. Neither the wrapper nor the nightly manifest enables `DXMT_ENABLE_NVEXT`. A shell export alone will be filtered. The saved prefix has NGXCore keys without NGXPath or FullPath values. The [DXMT registration patch](https://github.com/lucifer0x2/FineWine/blob/6ddd8fe/patches/dxmt/0006-dxgi-register-nvngx-under-the-name-newer-ngx-sdks-read.patch) makes discovery a concrete hypothesis to test. Leave signature and integrity checks intact.
+6. The [minimal build](https://github.com/lucifer0x2/FineWine/blob/6ddd8fe/scripts/build-dxmt.sh) omits both shims and its [verifier](https://github.com/lucifer0x2/FineWine/blob/6ddd8fe/scripts/identityv/verify.py) excludes them. Both were absent from the packaged candidate. An environment change cannot supply these files. Keep Task 003 independent.
+
+### Where the two paths diverge
+
+[NVIDIA's NR description](https://www.nvidia.com/en-gb/geforce/news/dlss-5-3d-guided-neural-rendering/) describes using scene color and engine motion vectors to change lighting and material appearance. NR is a separate feature from SR and frame generation. [NVIDIA's October update](https://www.nvidia.com/en-us/geforce/news/dlss-5-faster-ai-model-hogwarts-legacy-rtx-spark-laptops/) lists RTX 50, RTX Spark and GeForce NOW. No supported Apple GPU backend was identified. Translating D3D11 calls leaves this hardware and engine integration gap.
+
+In the locally patched DXMT tree based on [0060b56](https://github.com/3Shain/dxmt/blob/0060b56d03e841f345dd6c261342b43a8cf8ad4a/src/nvngx/nvngx.cpp), D3D11 SuperSampling evaluation reads color, output, depth and motion textures and calls `TemporalUpscale`. The context validates the motion format and creates a MetalFX temporal scaler. The [spatial presentation path](https://github.com/lucifer0x2/FineWine/blob/6ddd8fe/patches/dxmt/0004-d3d11-upscale-a-picture-smaller-than-its-window-with-metalfx.patch) instead scales the completed back buffer. Turning on both could scale twice. Neither executes an NR model.
+
+**Local GPU check.** Both MetalFX support queries returned true. A native Swift probe created a 1280×720 to 1920×1080 temporal scaler with RGBA16Float color/output, Depth32Float depth and RG16Float motion. Six command buffers completed with constant depth 0.5 and zero motion. Two three-frame sequences reset history at the color change. All six center samples matched their expected RGB values within 0.02 per channel. This checks texture submission and readback only. Motion quality, Wine interop, NR and game FPS remain unmeasured. See [Apple's temporal input requirements](https://developer.apple.com/videos/play/wwdc2022/10103/).
+
+## Community implementations
+
+These are source reviews and author measurements. No third-party project was installed or run. Source licenses and model permissions need separate review. No NR model or `nvngx_dlssnr.dll` was found in either runtime bundle or the working client.
+
+| Source | Useful evidence | Fit here |
+| --- | --- | --- |
+| [MLX-DLSS](https://github.com/iamwavecut/MLX-DLSS/blob/e6e030caabe5f023bf367dd8328718f7ef8fcf3e/docs/embedding.md) | Swift/Metal supports still images, video motion estimation and temporal inputs. The small model on M2 Max took 64.6–65.6 ms for the network alone at 1088×1920, best of five per run. | First choice for an offline comparison on macOS 26. Needs separate model data. |
+| [dlss5-macos-overlay](https://github.com/gtrg55/dlss5-macos-overlay/blob/0d4caa1fd36d2581785efa80e6ade09983a18f05/Sources/NeuralScreenMac/RenderEngine.swift) | ScreenCaptureKit window input, resizing, optional optical flow and composition. [Validation](https://github.com/gtrg55/dlss5-macos-overlay/blob/0d4caa1fd36d2581785efa80e6ade09983a18f05/docs/VALIDATION.md) reports 29.98 ms on M4 Max at 512×288 working size for synthetic content, excluding capture and presentation. | Useful overlay design. Its [capture code](https://github.com/gtrg55/dlss5-macos-overlay/blob/0d4caa1fd36d2581785efa80e6ade09983a18f05/Sources/NeuralScreenMac/ScreenCapture.swift) also requests audio. A visual trial should omit audio and select only the game window. |
+| [OpenDLSS-NR-MetalFX](https://github.com/romangalaxys10-spec/OpenDLSS-NR-MetalFX/blob/15c028cbbb120fbb27fec922a4d24899022b0c85/platforms/macos/src/metal_backend.mm#L375-L451) | The game submission function uploads inputs, runs a scaler, waits and reads back. Its [demo weights](https://github.com/romangalaxys10-spec/OpenDLSS-NR-MetalFX/blob/15c028cbbb120fbb27fec922a4d24899022b0c85/docs/WEIGHTS.md) are untrained. | Relevant MetalFX example. A successful demo would leave trained NR quality and frame cost unresolved. |
+| [Netal](https://github.com/nschlaepfer/Netal) | Live SR and frame generation in another game. NR evidence covers isolated frames. | Continuous NR is experimental. Its CrossOver bridge differs from ARM64 Wine and FEX. |
+| [dlss5-metal](https://github.com/Laurent00TT/dlss5-metal/blob/8297bf8674f5d3f4ccd69849774614bdddacd1e0/README.en.md) and [DLSSMac](https://github.com/Mappsnet7/DLSSMac) | Both target macOS 27 and report M5-family testing. | Outside the current OS and tested GPU configurations. |
+| [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) | Fast Vulkan route uses NVIDIA PTX. Its demo patches Filament for motion vectors. | KosmicKrisp device creation establishes neither PTX execution nor access to NeoX buffers. |
+
+A [community M3 Max experiment](https://www.reddit.com/r/macgaming/comments/1yj8gy9/experiment_dlss_5_neural_rendering_running_on_a/) reports about 80 FPS with MetalFX alone and 35–40 FPS with per-frame small NR at 960×540 before scaling to 1080p. It had engine motion and depth. Treat this as anecdotal evidence from a different game. At 60 FPS one frame lasts 16.67 ms, at 30 FPS it lasts 33.33 ms. Neither benchmark predicts Identity V performance. Asynchronous display can conceal a slower model by showing older results, so measure latency separately.
+
+## Experiment order and stopping conditions
+
+1. **Establish the baseline.** Use supported in-game settings on a disposable copy. Compare the current setting with a higher render resolution at matching output size and aspect ratio where available. Record both dimensions and the effective cap. Compare fine edges, text, distant silhouettes and the same camera pan in training.
+2. **Test temporal SR independently.** Use the existing nightly in two disposable prefixes, with identical settings except an explicit per-launch `DXMT_ENABLE_NVEXT=1` in the trial environment. Keep this outside Task 003. Check for NVEXT registration, NGX initialization, an official game option, successful feature evaluation and evidence of repeated temporal encoding. Check for a second spatial pass. Stop on rejection, unavailable inputs or absent controls. Do not patch the game, force hidden settings or change trust policy.
+3. **Evaluate NR separately.** With permitted model data, start with MLX-DLSS on a synthetic motion clip and a private, consented training clip. Compare original and processed stills and pans at matched size. Reject changes that obscure silhouettes, shift the intended art style, alter HUD text or leave trails. Measure warmed processing time and memory pressure before considering capture.
+4. **Only trial live capture if the offline result warrants it.** Use a separate opt-in process with window-only permission, no recording, no audio, a single pending frame and instant dismissal. Check focus, cursor alignment, stale frames and capture-to-display delay. Drop the overlay if the original view is more readable or responsive.
+5. **Validate any candidate** using the [project protocol](../PLAN.md). Warm up first, run the same scene three times for five minutes on AC, then check 30 minutes of play. Compare game-surface median FPS, p99 frame interval and stalls against baseline. Keep overlay throughput separate. Roll back by closing the experiment and returning to the untouched profile.

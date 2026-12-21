@@ -24,11 +24,11 @@ struct LoginLink {
         link = url
     }
 
-    func forward(root: URL) throws {
+    func forward() throws {
         guard Date().timeIntervalSince(received) < 120 else {
             throw Problem("This request expired. Start login again in Loading Bay.")
         }
-        let local = Local(root: root, loadingBay: true)
+        let local = Local.active(loadingBay: true)
         try local.prepare()
         let launcher = try local.game()
         guard try Local.digest(launcher) == "2854c6bc24fbe99223614ba633300d5b3cd1e9a8038ab60e9ec63331bb85412d" else {

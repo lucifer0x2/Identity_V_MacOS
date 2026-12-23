@@ -52,7 +52,15 @@ extension CoreTests {
             try require(shadows.ssao && shadows.anime == 0, "disable only scaler")
             try press("NNAO")
             try require(try !control.settings().ssao, "disable shadows")
-            try require(menu.item(withTitle: "SSAO") == nil, "separate shadow paths")
+            if control.shadowSelection {
+                try press("SSAO")
+                try require(try control.settings().classic && menu.item(withTitle: "SSAO")?.state == .on, "classic shadow")
+                try press("NNAO")
+                try require(try !control.settings().classic && menu.item(withTitle: "SSAO")?.state == .off, "exclusive shadows")
+                try press("NNAO")
+            } else {
+                try require(menu.item(withTitle: "SSAO") == nil, "separate shadow paths")
+            }
         } else if control.contact {
             try press("SUPER")
             try press("SSAO")

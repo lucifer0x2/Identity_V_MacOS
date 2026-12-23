@@ -10,6 +10,9 @@ struct Runtime {
     let nativeSSAO: Bool
     let nativeGraphics: Bool
     let nativeDetail: Bool
+    let shadowSelection: Bool
+    let runtimeID: String
+    static let graphicsID = "finewine-12.0-rc1-idv-9548c1c9b04b-graphics-detail-v2"
     let defaults: [String: String]
     static let forkLock = "9548c1c9b04bf1df363496ee1145bc27d6f57be870905da3eae80a24ce8f0713"
     static let forkID = "finewine-12.0-rc1-idv-9548c1c9b04b-super-v2"
@@ -65,13 +68,16 @@ struct Runtime {
             && graphics["dxmt"]?["nativeSSAO"] as? String == "v1"
         nativeGraphics = nativeSSAO && graphics["dxmt"]?["nativeGraphics"] as? String == "v1"
         nativeDetail = nativeGraphics && graphics["dxmt"]?["nativeDetail"] as? String == "v1"
+        shadowSelection = nativeDetail && graphics["dxmt"]?["shadowSelection"] as? String == "v1"
+        runtimeID = json["id"] as? String ?? ""
         let selected = Self.locate(in: location).standardizedFileURL
         let embedded = selected.path == Local.current.gameRuntime?.path && Local.current.application != nil
         installedFork = embedded || selected.path.hasSuffix("/.identityv/FineWine.app/Contents/Resources/Runtime")
         if installedFork {
             let info = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Info.plist")
-            guard selected.path == root.path, nativeComparison, !nativeSSAO, defaults["DXMT_IDV_DEPTH"] == nil,
-                  json["id"] as? String == Self.forkID, json["sourceLockSHA256"] as? String == Self.forkLock,
+            let supported = embedded ? shadowSelection && runtimeID == Self.graphicsID :
+                nativeComparison && !nativeSSAO && defaults["DXMT_IDV_DEPTH"] == nil && runtimeID == Self.forkID
+            guard selected.path == root.path, supported, json["sourceLockSHA256"] as? String == Self.forkLock,
                   let metadata = try PropertyListSerialization.propertyList(from: Data(contentsOf: info),
                                                                           format: nil) as? [String: Any],
                   metadata[embedded ? "FineWineBundleIdentifier" : "CFBundleIdentifier"] as? String == "io.github.lucifer0x2.FineWine",

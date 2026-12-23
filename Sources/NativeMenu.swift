@@ -62,10 +62,12 @@ final class NativeMenu: NSObject, NSMenuDelegate {
                 }
             }
             if control.contact {
-                let contact = menu.addItem(withTitle: state.shadowName, action: #selector(toggleSSAO), keyEquivalent: "")
-                contact.target = self
-                contact.state = state.ssao ? .on : .off
-                note(state.contactReport, in: menu)
+                for name in control.shadowSelection ? ["SSAO", "NNAO"] : [state.shadowName] {
+                    let option = menu.addItem(withTitle: name, action: #selector(toggleShadow(_:)), keyEquivalent: "")
+                    option.target = self
+                    option.state = state.ssao && state.shadowName == name ? .on : .off
+                }
+                if state.ssao || !control.shadowSelection { note(state.contactReport, in: menu) }
             }
             note(state.effective, in: menu)
         } catch {
@@ -94,8 +96,12 @@ final class NativeMenu: NSObject, NSMenuDelegate {
         apply { try control.select(nil, anime: control.settings().anime == sender.tag ? 0 : sender.tag) }
     }
 
-    @objc private func toggleSSAO() {
-        apply { try control.select(nil, ssao: !control.settings().ssao) }
+    @objc private func toggleShadow(_ sender: NSMenuItem) {
+        apply {
+            let current = try control.settings()
+            try control.select(nil, ssao: !current.ssao || current.shadowName != sender.title,
+                               classic: control.shadowSelection && sender.title == "SSAO")
+        }
     }
 
     private func apply(_ action: () throws -> Void) {

@@ -24,7 +24,7 @@ struct Runner {
             try? log.write(contentsOf: Data((text + "\n").utf8))
         }
         note("ARM64 • \(ProcessInfo.processInfo.operatingSystemVersionString) • MSync requested: \(sync)")
-        if runtime.installedFork { note("FineWine local fork · " + Runtime.forkID) }
+        if runtime.installedFork { note("FineWine local fork · " + runtime.runtimeID) }
         let probes = [("386", UInt16(0x14c), Int32(37)), ("amd64", 0x8664, 38)]
         for (name, arch, status) in probes {
             let probe = local.resources.appendingPathComponent("check-\(name).exe")
@@ -102,8 +102,16 @@ struct Runner {
         p.currentDirectoryURL = exe.deletingLastPathComponent()
         p.arguments = [exe.path] + arguments
         var env = runtime.environment(local, hud: !probe && hud, sync: sync)
+        // Prepare a fresh prefix without offering optional Mono or Gecko downloads.
+        // Restore normal DLL resolution for the official game and maintenance launcher.
+        if probe { env["WINEDLLOVERRIDES", default: ""] += ";mscoree=d;mshtml=d" }
         if let path = rendererPath { env["DXMT_LOG_PATH"] = path }
         if native {
+            // Enable only for a requested diagnostic launch. The separate helper
+            // never inherits this setting, so it cannot account for client polls.
+            if ProcessInfo.processInfo.environment["IDV_TRACE_XINPUT"] == "1" {
+                env["WINEDEBUG"] = "fixme-all,+pid,trace+xinput"
+            }
             env["IDV_NATIVE_RENDER"] = runtime.nativeGraphics ? "v4" : runtime.nativeSSAO ? "v3" : (runtime.nativeComparison ? "v2" : "v1")
             env["FINEWINE_METALFX_AUTO"] = "0"
             env["DXMT_LOG_LEVEL"] = "info"

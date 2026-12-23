@@ -12,9 +12,10 @@ TRIALS = {
     ("--ssao",): ("flow-trial", "ssao-distance-trial"),
     ("--graphics",): ("ssao-distance-trial", "graphics-trial"),
     ("--detail",): ("graphics-trial", "detail-trial"),
+    ("--timing",): ("detail-trial", "timing-trial"),
 }
 if tuple(sys.argv[1:]) not in TRIALS:
-    raise SystemExit("Use no arguments for SUPER, --ssao, --graphics or --detail")
+    raise SystemExit("Use no arguments for SUPER, --ssao, --graphics, --detail or --timing")
 source, destination = TRIALS[tuple(sys.argv[1:])]
 SOURCE = BUILD / source / PROFILE
 DEST = BUILD / destination / PROFILE

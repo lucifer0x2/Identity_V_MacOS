@@ -17,12 +17,19 @@ for path in "$@"; do
     if [[ "$path" == /* ]]; then set -- "$@" "$path"; else set -- "$@" "$PWD/$path"; fi
 done
 cd -P "$(dirname "$0")"
-mkdir -p .build/graphics .build/clang
+renderer=../FineWine/scripts/identityv/render
+inputs=../FineWine/build/identityv-graphics
+if [[ ! -f "$renderer/prepare.py" ]]; then
+    echo "The offline viewer requires the local FineWine renderer at $renderer." >&2
+    exit 1
+fi
+mkdir -p .build/clang
 export CLANG_MODULE_CACHE_PATH="$PWD/.build/clang"
 work="$(mktemp -d "$PWD/.build/graphics.XXXXXXXX")"
 trap 'rm -rf "$work"' EXIT
-prepare=(python3 -I -B Tools/Graphics/prepare.py .build/graphics "$work")
+prepare=(python3 -I -B "$renderer/prepare.py" "$inputs" "$work")
 if [[ "$mode" == --prepare ]]; then
+    mkdir -p "$inputs"
     "${prepare[@]}" --prepare
     echo "Verified both Anime4K 3D variants and NNAO."
     exit

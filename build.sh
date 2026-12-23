@@ -16,7 +16,18 @@ codesign --verify --strict "$fork"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$CLANG_MODULE_CACHE_PATH"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 # Package the verified runtime and license notices only. The profile stays private.
-cp -cpR "$source/Runtime" "$source/Licenses" "$app/Contents/Resources/"
+. Tools/graphics-runtime.sh
+(
+    REPO="$(cd -P ../FineWine && pwd)"
+    . "$REPO/scripts/lib/sources-lock.sh"
+    lock_load
+    lock_check sourceLockSHA256 "$(plutil -extract sourceLockSHA256 raw "$graphics/runtime.json")" "$LOCK_SHA256"
+    cmp "$REPO/finewine-sources.lock" "$graphics/share/finewine/finewine-sources.lock"
+    python3 -I -B "$REPO/scripts/identityv/verify.py" "$graphics"
+)
+cp -cpR "$graphics" "$app/Contents/Resources/Runtime"
+cp -cpR "$source/Licenses" "$app/Contents/Resources/"
+install -m 644 "$graphics/share/finewine/Anime4K.txt" "$app/Contents/Resources/Licenses/Anime4K.txt"
 chmod -R a+rX "$app/Contents/Resources"
 # Reuse the game's macOS icon from the installed client. Keep the artwork
 # local and allow a clean checkout to build before the game is installed.

@@ -13,7 +13,8 @@ struct NativeMetalTests {
             print("SKIP Native Metal checks (no GPU)")
             return
         }
-        let helper = try ["Tools/Render/Native.metal", "Tools/Render/Comparison.metal", "Tests/ComparisonProbe.metal"]
+        let renderer = "../FineWine/scripts/identityv/render"
+        let helper = try ["\(renderer)/Native.metal", "\(renderer)/Comparison.metal", "Tests/ComparisonProbe.metal"]
             .map { try String(contentsOfFile: $0, encoding: .utf8) }.joined(separator: "\n")
         let source = "#include <metal_stdlib>\nusing namespace metal;\n" + helper + """
         kernel void checkNative(texture2d<float> src [[texture(0)]],

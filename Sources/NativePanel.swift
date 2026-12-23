@@ -45,9 +45,19 @@ struct NativePanel: View {
                             .disabled(state.anime == 0)
                         Spacer()
                     }
-                    Toggle(state.shadowName, isOn: Binding(get: { state.ssao }, set: { choose(nil, ssao: $0) }))
-                        .toggleStyle(.switch)
-                    Text(state.contactReport).foregroundStyle(.secondary)
+                    if control.shadowSelection {
+                        Picker("Shadows", selection: Binding(get: { state.ssao ? state.shadowName : "Off" },
+                            set: { choose(nil, ssao: $0 != "Off", classic: $0 == "SSAO" || ($0 == "Off" && state.classic)) })) {
+                            ForEach(["Off", "SSAO", "NNAO"], id: \.self) { Text($0) }
+                        }.fixedSize()
+                    } else {
+                        Toggle(state.shadowName, isOn: Binding(get: { state.ssao }, set: { choose(nil, ssao: $0) }))
+                            .toggleStyle(.switch)
+                    }
+                }
+                if state.ssao { Text(state.contactReport).font(.callout).foregroundStyle(.secondary) }
+                if state.anime != 0 {
+                    Text("Anime4K needs 2×. In the game, choose View → MetalFX Upscaling.").font(.callout)
                 }
             }
             Text(failure ?? (control.comparison ? state.effective :
@@ -85,9 +95,9 @@ struct NativePanel: View {
     }
 
     private func choose(_ next: NativeMode?, strength: Int? = nil, split: Bool? = nil, ssao: Bool? = nil,
-                        anime: Int? = nil, detail: Bool? = nil) {
+                        anime: Int? = nil, detail: Bool? = nil, classic: Bool = false) {
         do {
-            try control.select(next, strength: strength, split: split, ssao: ssao, anime: anime, detail: detail)
+            try control.select(next, strength: strength, split: split, ssao: ssao, anime: anime, detail: detail, classic: classic)
             refresh()
         } catch { failure = error.localizedDescription }
     }

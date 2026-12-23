@@ -13,9 +13,9 @@ final class Pipeline {
         }
         gpu = device
         self.queue = queue
-        let code = try ["Anime", "Scene", "Occlusion"].map {
-            try String(contentsOfFile: "Tools/Graphics/\($0).metal", encoding: .utf8)
-        }.joined(separator: "\n")
+        let renderer = "../FineWine/scripts/identityv/render"
+        let code = try ["\(renderer)/Anime.metal", "Tools/Graphics/Scene.metal", "\(renderer)/Occlusion.metal"]
+            .map { try String(contentsOfFile: $0, encoding: .utf8) }.joined(separator: "\n")
         let lib = try device.makeLibrary(source: "#include <metal_stdlib>\nusing namespace metal;\n" + code, options: nil)
         for name in ["convolution", "upscale", "occlusion", "shade", "courtyard"] {
             guard let fn = lib.makeFunction(name: name) else { throw Failure("Missing kernel " + name) }

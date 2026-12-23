@@ -22,13 +22,21 @@ elif [[ "${1:-}" = --graphics ]]; then
 elif [[ "${1:-}" = --detail ]]; then
     name=detail-trial
     shift
+elif [[ "${1:-}" = --timing ]]; then
+    name=timing-trial
+    shift
 fi
 graphics_trial=false
-if [[ "$name" = graphics-trial || "$name" = detail-trial ]]; then graphics_trial=true; fi
+if [[ "$name" = graphics-trial || "$name" = detail-trial || "$name" = timing-trial ]]; then graphics_trial=true; fi
 trial="$PWD/.build/$name"
 identifier="local.identityv.$name"
 check_variant() {
-    local marker comparison contact graphics
+    local marker comparison contact graphics timing
+    timing="$(plutil -extract graphics.dxmt.timing raw "$1/runtime.json" 2>/dev/null || true)"
+    if [[ "$name" = timing-trial ]]; then
+        [[ "$timing" == v1 ]] || return 1
+    elif [[ -n "$timing" ]]; then return 1
+    fi
     graphics="$(plutil -extract graphics.dxmt.nativeGraphics raw "$1/runtime.json" 2>/dev/null || true)"
     if [[ "$name" = detail-trial ]]; then
         [[ "$(plutil -extract graphics.dxmt.nativeDetail raw "$1/runtime.json")" = v1 ]] || return 1
@@ -66,7 +74,8 @@ if [[ "${1:-}" = --prepare ]]; then
         exit 1
     }
     source_rt="$(cd -P "$2" && pwd)"
-    [[ "$source_rt" = "$PWD"/.build/native.*/Runtime ]] || exit 1
+    [[ "$source_rt" = "$PWD"/.build/native.????????/Runtime ||
+       "$source_rt" = "$(cd -P ../FineWine && pwd)"/build/idv-render.????????/Runtime ]] || exit 1
     check_variant "$source_rt" || exit 1
     codesign --verify --strict IdentityV.app
     mkdir "$trial"
@@ -94,6 +103,7 @@ case "${1:---ui}" in
 esac
 if [[ "${1:-}" = --check ]]; then exit 0; fi
 if [[ "${1:-}" = --prepare ]]; then
+    if [[ "$name" == timing-trial ]]; then exec "$launcher" --render off "$rt"; fi
     if [[ "$name" == super-trial ]]; then exec "$launcher" --render off "$rt"; fi
     if [[ "$name" == ssao-distance-trial ]]; then exec "$launcher" --render super --strength 100 --full --no-ssao "$rt"; fi
     if [[ "$name" == detail-trial ]]; then

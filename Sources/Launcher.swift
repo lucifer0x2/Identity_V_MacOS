@@ -28,7 +28,7 @@ struct LauncherView: View {
     @AppStorage("hud") private var hud = false
     @State private var busy = false
     @State private var failed = false
-    @State private var message = "Compatibility checks run automatically before play."
+    @State private var message = "Play runs compatibility checks, then opens the game for updates and sign-in."
     @State private var game = (try? Local.current.game().lastPathComponent) ?? "Choose after installation"
     @State private var confirmInstall = false
     @State private var confirmStandalone = false

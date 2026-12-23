@@ -31,7 +31,7 @@ enum Command {
                 let runtime = try Runtime(selected(local, args))
                 if runtime.installedFork {
                     try runtime.verifySignatures()
-                    print("FineWine local fork · " + Runtime.forkID)
+                    print("FineWine local fork · " + runtime.runtimeID)
                 }
                 print("Runtime layout passed. Use --check for execution.")
             case "--check", "--install-standalone", "--play", "--check-loadingbay", "--loadingbay", "--client":
@@ -102,14 +102,19 @@ enum Command {
         guard rest.count <= 1, rest.first?.hasPrefix("--") != true else { throw usage }
         let runtime = try Runtime(selected(local, ["--render"] + rest))
         let control = try NativeRender(local, runtime: runtime)
-        guard control.graphics ? ssao == nil : nnao == nil && anime == nil else { throw usage }
-        if let mode { try control.select(mode, strength: strength, split: split, ssao: ssao ?? nnao, anime: anime, detail: detail) }
+        guard ssao == nil || nnao == nil,
+              control.graphics ? (control.shadowSelection || ssao == nil) : nnao == nil && anime == nil else { throw usage }
+        if let mode {
+            try control.select(mode, strength: strength, split: split, ssao: ssao ?? nnao, anime: anime,
+                               detail: detail, classic: control.shadowSelection && ssao != nil)
+        }
         let state = try control.settings()
         print("Native SDR requested: " + (control.comparison ? state.summary : state.mode.rawValue.uppercased()))
         if control.comparison { print(state.effective) }
         if control.graphics { print("Scaler requested · " + NativeSettings.scalers[state.anime]) }
         if control.supportsDetail { print("Detail requested · " + (state.detail ? "On" : "Off")) }
-        if control.contact { print("\(state.shadowName) requested \(state.ssao ? "on" : "off") · " + state.contactReport) }
+        if control.shadowSelection && !state.ssao { print("Shadows · Off") }
+        else if control.contact { print("\(state.shadowName) requested \(state.ssao ? "on" : "off") · " + state.contactReport) }
         if let notice = control.depthNotice { print(notice) }
     }
 

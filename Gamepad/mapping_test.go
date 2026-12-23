@@ -1,8 +1,56 @@
 package main
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
-var defaults = config{14, 23, [12]byte{57, 29, 16, 18, 42, 33, 129, 128, 2, 3, 4, 5}}
+var defaults = config{14, 23, [12]byte{57, 29, 16, 18, 42, 33, 129, 128, 2, 3, 4, 5}, stickWASD}
+
+func TestGameStick(t *testing.T) {
+	c := defaults
+	c.stick = stickGame
+	if !c.valid() {
+		t.Fatal("game stick rejected")
+	}
+	for angle := 0; angle < 360; angle++ {
+		radians := float64(angle) * math.Pi / 180
+		s := state{lx: int16(32000 * math.Sin(radians)), ly: int16(32000 * math.Cos(radians))}
+		m := mapper{ready: true}
+		if m.step(s, c, .008) != (frame{}) {
+			t.Fatalf("unexpected left stick output at %d degrees", angle)
+		}
+		s.rx, s.buttons, s.right = 32000, 0x1000, 80
+		f := m.step(s, c, .008)
+		if f.dx <= 0 || !f.keys[57] || !f.keys[mouseLeft] {
+			t.Fatal("lost camera or button mapping")
+		}
+	}
+	c.stick = 255
+	if c.valid() {
+		t.Fatal("invalid stick mode accepted")
+	}
+}
+
+func TestStickSwitch(t *testing.T) {
+	m := mapper{ready: true}
+	c := defaults
+	held := state{ly: 30000}
+	if !m.step(held, c, .008).keys[17] {
+		t.Fatal("expected W")
+	}
+	for _, mode := range []byte{stickGame, stickWASD} {
+		c.stick = mode
+		m.reset()
+		if m.step(held, c, .008) != (frame{}) || m.ready {
+			t.Fatal("mode change must wait for neutral")
+		}
+		m.step(state{}, c, .008)
+		if m.step(held, c, .008).keys[17] != (mode == stickWASD) {
+			t.Fatal("wrong movement after rearming")
+		}
+	}
+}
 
 func TestSettings(t *testing.T) {
 	if !defaults.valid() {

@@ -82,6 +82,8 @@ func run() int {
 					status = 'P'
 				case !pad.ready:
 					status = 'N'
+				case c.stick == stickGame:
+					status = 'G'
 				default:
 					status = 'A'
 				}
@@ -106,13 +108,13 @@ func run() int {
 // No keyboard events, controller history or account data are recorded.
 func readSettings(updates chan<- config) {
 	defer close(updates)
-	var packet [14]byte
+	var packet [15]byte
 	for {
 		if _, err := io.ReadFull(os.Stdin, packet[:]); err != nil {
 			return
 		}
-		c := config{speed: packet[0], dead: packet[1]}
-		copy(c.keys[:], packet[2:])
+		c := config{speed: packet[0], dead: packet[1], stick: packet[14]}
+		copy(c.keys[:], packet[2:14])
 		updates <- c
 	}
 }

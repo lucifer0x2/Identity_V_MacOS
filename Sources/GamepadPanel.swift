@@ -7,6 +7,7 @@ struct GamepadPanel: View {
     @StateObject private var session = GamepadSession()
     @State private var editing = false
     @AppStorage("gamepad.v1") private var saved = Data()
+    @AppStorage("gamepad.leftStick.game") private var gameStick = false
 
     // Speed in hundreds of counts per second, dead zone in percent, then
     // single-key bindings in the order expected by Gamepad/mapping.go.
@@ -31,6 +32,9 @@ struct GamepadPanel: View {
         return values
     }
 
+    // Keep persisted v1 bindings compatible. Only the private pipe adds the mode.
+    private var packet: Data { Data(settings + [gameStick ? 1 : 0]) }
+
     private func binding(_ index: Int) -> Binding<UInt8> {
         Binding(get: { settings[index] }, set: { value in
             var next = settings
@@ -47,14 +51,20 @@ struct GamepadPanel: View {
                     .lineLimit(2).help(session.status)
             }
             Spacer()
+            Picker("Left stick", selection: $gameStick) {
+                Text("WASD").tag(false)
+                Text("Game only").tag(true)
+            }
+            .fixedSize()
+            .help("Game only stops sending WASD. If movement stops, switch back to WASD.")
             Button("Bindings…") { editing = true }
                 .popover(isPresented: $editing) { editor }
             Button(session.running ? "Stop" : "Enable") {
                 if session.running { session.stop() }
-                else { session.start(local: local, runtimeURL: runtimeURL, sync: sync, settings: Data(settings)) }
+                else { session.start(local: local, runtimeURL: runtimeURL, sync: sync, settings: packet) }
             }.disabled(session.pending)
         }
-        .onChange(of: saved) { session.update(Data(settings)) }
+        .onChange(of: packet) { session.update(packet) }
         .onDisappear { session.stop() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             session.stop()
@@ -64,7 +74,9 @@ struct GamepadPanel: View {
     private var editor: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Gamepad bindings").font(.headline)
-            Text("Left stick · WASD     Right stick · Camera\nMenu · Pause or resume while playing")
+            Text(gameStick
+                 ? "Game only leaves the left stick to the game. If movement stops, choose WASD. Menu pauses the helper only."
+                 : "Left stick · WASD     Right stick · Camera\nMenu · Pause or resume while playing")
                 .foregroundStyle(.secondary)
             slider("Camera speed", index: 0, range: 4...32)
             slider("Dead zone", index: 1, range: 10...40)
@@ -86,7 +98,10 @@ struct GamepadPanel: View {
             }
             Divider()
             HStack {
-                Button("Restore defaults") { saved = Data(Self.defaults) }
+                Button("Restore defaults") {
+                    saved = Data(Self.defaults)
+                    gameStick = false
+                }
                 Spacer()
                 Button("Done") { editing = false }.keyboardShortcut(.defaultAction)
             }

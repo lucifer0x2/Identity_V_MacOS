@@ -15,16 +15,19 @@ type config struct {
 	speed byte
 	dead  byte
 	keys  [12]byte // A B X Y LB RB LT RT Up Down Left Right
+	stick byte     // Left stick mapping only. The controller stays visible to the game.
 }
 
 const (
 	mouseLeft  = 0x80
 	mouseRight = 0x81
 	menu       = 0x0010
+	stickWASD  = 0
+	stickGame  = 1
 )
 
 func (c config) valid() bool {
-	if c.speed < 4 || c.speed > 32 || c.dead < 10 || c.dead > 40 {
+	if c.speed < 4 || c.speed > 32 || c.dead < 10 || c.dead > 40 || c.stick > stickGame {
 		return false
 	}
 	for _, k := range c.keys {
@@ -73,7 +76,7 @@ func (m *mapper) step(s state, c config, seconds float64) frame {
 	}
 
 	// Eight directions with 22.5 degree sector boundaries.
-	if math.Hypot(lx, ly) > dead {
+	if c.stick == stickWASD && math.Hypot(lx, ly) > dead {
 		if math.Abs(lx) > math.Abs(ly)*0.41421356 {
 			f.keys[30], f.keys[32] = lx < 0, lx > 0 // A, D
 		}

@@ -5,7 +5,7 @@ import SwiftUI
 // helper to release held input, including when the launcher itself exits.
 @MainActor
 final class GamepadSession: ObservableObject {
-    @Published private(set) var status = "Left stick · WASD     Right stick · Camera"
+    @Published private(set) var status = "Right stick · Camera"
     @Published private(set) var running = false
     @Published private(set) var pending = false
 
@@ -109,6 +109,7 @@ final class GamepadSession: ObservableObject {
         case 70: return "Ready · Switch to the Identity V game window."
         case 78: return "Center both sticks and release all buttons."
         case 80: return "Paused · Press Menu in game to resume."
+        case 71: return "Active · No left-stick keys. Menu to pause."
         case 65: return "Active · Press Menu to pause."
         default: return "Waiting for controller…"
         }

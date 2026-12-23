@@ -25,7 +25,7 @@ Use the locked inputs already approved for Task 003. No upstream import, new mod
 
 ## Code and verification
 
-Inspect [the DXMT patch](../Tools/Render/presenter.patch), [Metal helper](../Tools/Render/Native.metal), [mapped control](../Tools/Render/Native.hpp), [build script](../Tools/Render/build.sh), Sources/NativeRender.swift, NativePanel.swift, Runner.swift, Runtime.swift and Command.swift. List intended edits before implementation. Use the [build recipe](../docs/native-render.md#rebuild-from-task-003) with the new trial destination. Keep patches reproducible from the retained tree.
+Inspect the DXMT patch (`FineWine/scripts/identityv/render/presenter.patch`), Metal helper (`FineWine/scripts/identityv/render/Native.metal`), mapped control (`FineWine/scripts/identityv/render/Native.hpp`), build script (`FineWine/scripts/identityv/render/build.sh`), Sources/NativeRender.swift, NativePanel.swift, Runner.swift, Runtime.swift and Command.swift. List intended edits before implementation. Use the [build recipe](../docs/native-render.md#rebuild-from-task-003) with the new trial destination. Keep patches reproducible from the retained tree.
 
 Run from IdentityV and retain raw output privately. Run the fork checks before and after any changes to its build profile.
 
@@ -34,7 +34,7 @@ git status --short --branch
 git -C ../FineWine status --short --branch
 rg -a 'IDV Native|MetalFX spatial upscaling|dwrg.exe exit' .build/native-trial/.identityv/loadingbay/logs/*client*.log
 (cd ../FineWine && python3 -I -B tests/check-local-fork.py && python3 -I -B tests/check-identityv-build.py)
-bash -n Tools/Render/build.sh
+bash -n ../FineWine/scripts/identityv/render/build.sh
 bash -n 'Native Identity V.command'
 ./build.sh
 ./test.sh

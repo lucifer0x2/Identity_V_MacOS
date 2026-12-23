@@ -28,18 +28,18 @@ Write project files, handoffs and technical notes in English.
 - Append dated entries to `docs/agents/LOG.md` at assignment, result, blocker and stopping points. Use a level-three heading with the task name and ISO date. Link longer reports.
 - Around 300 log lines, move rejected decisions to `docs/REJECTED-APPROACHES.md` and prune closed entries. Keep external memory limited to pointers and durable facts.
 
-## Current status — 2026-12-21
+## Current status — 2026-12-22
 
-- [Phase 4 Detail](docs/native-graphics.md#compare-detail-in-play) adds Detail Identity V.command. Toggle Detail in SUPER to compare texture contrast at Direct or 2×. Keep the panel open. The original Graphics profile remains separate. Validate motion, HUD and timing in play.
-- Graphics Identity V.command retains Anime4K 3D, AA and NNAO. Use View → MetalFX Upscaling for 2×. Depth alignment needs review. Graphics Preview.command and the [small local CNN](docs/native-neural.md) remain offline.
-- [Task 004 phase 3](docs/native-contact.md) now opens the distance-aware trial with SSAO Identity V.command. Toggle SSAO in SUPER through the launcher or IDV menu. Three-depth D3D11 checks passed. Game alignment, fade stability, HUD separation and timing remain open.
-- [Native SDR trial](docs/native-render.md) uses a separate DXMT build derived from [Task 003](tasks/003-locked-finewine-handoff.md). Open Native Identity V.command for the trial. Both architectures, D3D11, live mode changes and relaunch to login passed. Import upstream changes only on explicit request.
-- [Task 002](tasks/002-loadingbay-handoff.md) reached training. Play uses IDV-Check. Keep the original 444 files in the workspace backup only. The user removed the redundant 16.39 GiB copy from Application Support.
-- The user approved A + C without Rosetta. Use native ARM64 Wine and FEX only. Preserve the supplied installer.
-- Build with `./build.sh` using the local fork in .identityv/FineWine.app and verify with `./test.sh`. The installed IdentityV.app embeds [SUPER](docs/native-super.md) in Contents/Resources/Runtime. The nightly remains archived.
-- Play from /Applications/IdentityV.app. The active profile lives under ~/Library/Application Support/com.netease.idv.finewine/loadingbay. The original .identityv/loadingbay is a private backup. Keep it untouched.
-- The installed bundle passed four Finder probes. The real client still needs verification after migration. The copied 1.5.26.11 payload uses KosmicKrisp.
-- Play Identity V and `./Run\ Identity\ V.command --client` use the same client. Graphics defaults to SUPER 100% full frame. Tools → Open Loading Bay or --loadingbay opens the launcher, which still stalls at AriaDownloader. Keep launcher status intact.
+- [Gamepad plan](PLAN.md#next-work--independent-gamepad-movement) checks DirectInput and Raw Input next. The installed app retains Game only. WASD is restored after the player reported no direct movement. Camera stays independent.
+- [Frame interpolation](PLAN.md#deferred-trial--60-to-120-fps-interpolation) is deferred. Training showed about 60 game frames per second on the 120 Hz display. Only the offline MetalFX test has generated intermediate frames.
+
+- [Task 004 graphics](docs/native-graphics.md) are available in the main launcher and IDV menu. Keep the panel open. Use SUPER with Detail, Anime4K 3D or AA, and one of SSAO or NNAO. Anime4K needs View → MetalFX Upscaling at 2×. Motion, depth alignment, HUD and gameplay timings remain open.
+- [Direct setup](README.md#first-launch-on-another-mac) downloads the pinned 444-file distribution or imports a trusted folder into IDV-Check. Play runs the official client for updates and sign-in. Tools → Open Loading Bay is optional on existing installations. AriaDownloader still stalls there.
+- The app uses one private profile under Application Support. Preserve the updated IDV-Check backup in .identityv/loadingbay. The user removed the 16.39 GiB base package from both profiles.
+- [Task 005](tasks/005-finewine-render-handoff.md) moved the renderer to the sibling FineWine fork under scripts/identityv/render. [Package](README.md#build-and-checks) its build/identityv-graphics/Runtime with notices from .identityv/FineWine.app. Keep weights and bundles private. Preserve the installed app and rollback.
+- Play from /Applications/IdentityV.app. The first v4 request inherits valid v2 settings. New profiles default to SUPER 100% full frame with optional effects off. [Task 002](tasks/002-loadingbay-handoff.md) reached training before this upgrade.
+- Preserve the separate Native, SSAO, Graphics and Detail trials, nightly and offline previews. Use native ARM64 Wine and FEX only. Import upstream changes only on explicit request.
+- [Task 006](tasks/006-emote-stall-handoff.md): the stall on typed chat messages comes from FEX and is fixed in a trial build. The player still has to try an emote in the ordinary chat.
 - The outdated standalone client is retired. Keep its inactive prefix and desktop link under .identityv/retired-standalone-20261221 and preserve both installers. See docs/agents/LOG.md.
 
 ## References

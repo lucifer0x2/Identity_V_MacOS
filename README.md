@@ -12,7 +12,9 @@ The standalone x64 game completed its official update but displayed a client ver
 
 ## Loading Bay on this Mac
 
-Open **IdentityV.app** in Finder and click **Play Identity V**. The installed game uses one working copy, Wine prefix and log folder for all three **Graphics** modes. The first launch uses **SUPER** at 100% on the full frame. The app remembers OFF, ON or SUPER, strength and split view. Keep the launcher open to change modes from the IDV menu. Anime4K and NNAO remain in the optional trials.
+Open **IdentityV.app** and click **Play Identity V**. The client handles game updates and sign-in directly. Loading Bay is optional. With no installed game, use [Download Identity V](#first-launch-on-another-mac) in the app.
+
+Keep the launcher window open for the **IDV** menu. OFF, ON and SUPER share one game and profile. SUPER starts at 100% full frame on a new profile. The first launch after upgrading preserves the previous mode, strength and split. **Detail**, **Anime4K 3D**, **Anime4K 3D AA**, **SSAO** and **NNAO** are available in the main app and start off. Select one shadow method at a time. Click a checked menu option to turn it off. The [graphics notes](docs/native-graphics.md) explain how to compare each effect. Anime4K requires **View → MetalFX Upscaling** at 2×. The shadow passes skip frames without matching depth.
 
 The installed `/Applications/IdentityV.app` includes the [SUPER runtime](docs/native-super.md#data-and-compatibility), original game icon, probes and gamepad helper. The active game, Wine prefix, controls and logs live under `~/Library/Application Support/com.netease.idv.finewine/loadingbay`. Keep the original workspace `.identityv/loadingbay` as a private backup. The installed app runs without the workspace or FineWine GUI.
 
@@ -22,7 +24,7 @@ Double-clicking **SUPER Identity V.command** or **Run Identity V.command** opens
 ./Run\ Identity\ V.command --client
 ```
 
-The verified Loading Bay manifest specifies `dwrg.exe` as the startup file. The client runs with no additional arguments in `C:\IDV-Check`, an independent APFS clone of the verified distribution. The 444 original files remain in the workspace backup only. The redundant pre-update copy was removed from Application Support. The wrapper checks the working executable's architecture and SHA-256 before launch. If an update replaces the executable, verify the new file against official release data before updating its pin.
+The verified Loading Bay manifest specifies `dwrg.exe` as the startup file. The client runs with no additional arguments in `C:\IDV-Check`, an independent APFS clone of the verified distribution. The workspace retains the updated IDV-Check backup. Both redundant pre-update copies were removed. The wrapper checks the working executable's architecture and SHA-256 before launch. If an update replaces the executable, verify the new file against official release data before updating its pin.
 
 The updated client (2.151.128695.3181587) reached training on the M3 Pro with DirectX 11 and DXMT. The user reported working gameplay. The session recovered from one connection timeout and ended with a Dock quit and exit status 0. Logs also showed high latency and failures loading some effects and audio resources. Full-match stability and sustained FPS remain unverified.
 
@@ -71,7 +73,7 @@ Open **IdentityV.app**. Choose **Play Identity V** and use **Enable** in the Gam
 
 | Controller | Default PC input |
 | --- | --- |
-| Left stick | WASD, eight directions |
+| Left stick | WASD, eight directions by default. Game only disables left-stick key output. |
 | Right stick | Relative mouse movement |
 | A / B / X / Y | Space / Left Control / Q / E |
 | LB / RB | Left Shift / F |
@@ -81,11 +83,13 @@ Open **IdentityV.app**. Choose **Play Identity V** and use **Enable** in the Gam
 
 **Bindings…** lets you change the twelve button assignments, camera speed and stick dead zone. These settings persist locally. Mapping starts off each time the app opens. Use **Stop** to end it. Pause before typing in game chat or using in-game menus, which share the gameplay window. Center the controls again after a focus change, reconnection or settings change.
 
-The launcher runs a separate Windows helper in the Loading Bay prefix. It reads one XInput controller and translates individual actions to keyboard and mouse events only for the foreground working copy. It does not modify the game or provide macros. Native analog movement and game-driven vibration are unavailable through this mapping. NetEase support for this setup is unconfirmed.
+**Left stick → Game only** leaves the physical controller visible to the game and stops the helper from translating stick motion into WASD. Right-stick camera and button bindings stay active. The selection persists independently of the original bindings. When the game has focus, **Active · No left-stick keys** confirms the helper received this setting. If the game ignores the stick, choose **WASD** and center both sticks to resume. This switch cannot add native analog input to a client that lacks it. See the [training check](docs/pc-fps-input.md#independent-left-stick-test).
 
-### Manual Identity V download
+The launcher runs a separate Windows helper in the Loading Bay prefix. It reads one XInput controller and translates individual actions to keyboard and mouse events only for the foreground working copy. It does not modify the game or provide macros. Game-driven vibration is unavailable through this mapping. NetEase support for this setup is unconfirmed.
 
-Skip this section on this Mac. The download and move have already finished. Preserve the existing files.
+### Legacy Loading Bay maintenance download
+
+For normal setup, use **Download Identity V** in the app. The following developer commands target the old Loading Bay install tree and are unnecessary on this Mac.
 
 Quit Loading Bay entirely and double-click **Download Identity V.command** in the project folder. Keep the command beside Tools. Alternatively run the first command in Terminal. It uses native ARM64 Python 3 and macOS curl. Allow about 23 GiB of free space for the 16.39 GiB download and a 6 GiB reserve.
 
@@ -139,14 +143,28 @@ The installer is interactive. Choose a new folder under C: and review any agreem
 ## First launch on another Mac
 
 1. Copy `IdentityV.app` to Applications on a compatible Apple Silicon Mac running macOS 26 or newer. This local ad hoc build has no notarization. Keep macOS security protections enabled.
-2. Open the app and select **Choose game folder…**. Select your own trusted Windows client folder with the supported `dwrg.exe` directly inside it. The app checks the pinned executable, prepares a private Wine prefix, runs the four compatibility checks and copies the folder to `loadingbay/prefix/drive_c/IDV-Check` inside the per-user directory. Existing installations are preserved. The import requires a complete game folder with no symlinks. It does not install Loading Bay or download a client.
-3. Choose **Play Identity V**. Use **Tools → Run checks** for diagnostics and **Tools → Show logs** to find private logs. Successful checks confirm execution and D3D11 device creation. Complete login yourself and verify gameplay on that machine.
+2. Choose **Download Identity V** for the pinned international game. Allow at least 23 GiB free for the 16.39 GiB package and a reserve. **Pause** keeps completed chunks. **Resume download** checks local data and fetches missing ranges. The app checks the public Loading Bay manifest, file sizes and MD5 values, then the architecture and SHA-256 of `dwrg.exe`. It stops if the release changes. A separate Loading Bay installation, Python and a terminal are unnecessary.
+3. Alternatively, **Choose game folder…** copies a trusted, complete Windows game folder containing the supported `dwrg.exe` and no symbolic links. Both setup paths prepare a private Wine prefix and run the four compatibility checks. The download uses `loadingbay/direct-40-1278` under the per-user directory. Successful setup publishes one game in `loadingbay/prefix/drive_c/IDV-Check`. Existing installations are preserved.
+4. Choose **Play Identity V**. Allow space for any subsequent updates from the official client. Complete sign-in yourself. **Tools → Run checks** tests execution and D3D11 device creation. **Tools → Show logs** opens the private logs.
 
 Avoid sharing the original prefix, saved credentials, game logs or personal game data. Wine can access Mac files. The launcher verifies local signatures for the app, loader and server before launching Wine.
 
 ## Build and checks
 
-Use macOS 26 on Apple Silicon, Swift command line tools and a native Go toolchain with windows/386 and windows/amd64 targets. The build requires the verified local SUPER fork at `.identityv/FineWine.app`. It stages a new bundle, copies Runtime and license notices, signs it locally and runs `--doctor` before publishing the workspace build. Copy the verified bundle to Applications to update the installed version.
+Use macOS 26 on Apple Silicon with Swift and native Go. Keep the verified local fork at `.identityv/FineWine.app` for provenance and notices. The sibling FineWine checkout owns the Task 004 DXMT patches, Metal kernels, model importer and offline build in `scripts/identityv/render/`. IdentityV supplies the launcher, v4 controls, trial setup and integration tests. The packaged app embeds the entire runtime and works without the checkout or a separate FineWine installation.
+
+Prepare the [pinned inputs](docs/native-graphics.md#fixed-inputs-and-provenance) in `../FineWine/build/identityv-graphics/`. Set `base` to the completed locked Task 003 build directory. From IdentityV, build a fresh candidate and set `runtime` to the absolute Runtime path printed at the end. For the first build, stage a private copy once.
+
+```sh
+bash ../FineWine/scripts/identityv/render/build.sh "$base" --graphics
+# Set runtime to the printed path before continuing.
+staged=../FineWine/build/identityv-graphics/Runtime
+test ! -e "$staged" && test ! -L "$staged" && cp -cR "${runtime:?Set the printed Runtime path}" "$staged"
+```
+
+For subsequent candidates, run `export IDV_GRAPHICS_RUNTIME="$runtime"` before both build and test. Use `unset IDV_GRAPHICS_RUNTIME` to return to the staged version. Preserve previous builds for rollback. Only the locked graphics-detail-v2 profile with shadow selection and the verified Anime4K notice is eligible. Keep weights and bundles private.
+
+The build verifies the local runtime, packages it with license notices, signs locally and runs `--doctor`. Copy the verified bundle to Applications with the old launcher, game and helper closed.
 
 ```sh
 ./build.sh
@@ -154,7 +172,7 @@ Use macOS 26 on Apple Silicon, Swift command line tools and a native Go toolchai
 IdentityV.app/Contents/MacOS/IdentityV --doctor
 ```
 
-The test suite uses temporary data and a native test double. The read-only `--doctor` reports the embedded runtime and per-user data paths. `--check` runs the guest probes and `--analyze <log-file>` reads a timing log. The main app always launches the embedded runtime. Diagnostic trial launchers retain separate prefixes and explicit runtime paths.
+The test suite uses temporary data and a native test double. To check the official manifest and resume a small download of the startup executable in temporary storage, run `.build/download-tests --network`. To run the packaged D3D11 tests in a disposable prefix, run `bash Tests/graphics-guest.sh "$base"`. The read-only `--doctor` reports the embedded runtime and per-user data paths. `--check` runs guest probes. `--analyze <log-file>` reads a timing log. Diagnostic trial launchers retain separate prefixes and explicit runtime paths.
 
 ## Performance
 

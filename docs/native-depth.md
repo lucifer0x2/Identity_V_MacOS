@@ -6,7 +6,7 @@ Keep SUPER on the existing [Native SDR](native-render.md) color path. The client
 
 ## What the game submitted
 
-The trial uses the locked Task 003 runtime with ARM64X DXMT 0060b56, the existing Native patch and [diagnostic hooks](../Tools/Render/depth.patch). Only the D3D11 DLL and runtime manifest differ from Task 003. The game selected feature level 11.1. Frame numbers below are local to each process and device.
+The trial uses the locked Task 003 runtime with ARM64X DXMT 0060b56, the existing Native patch and diagnostic hooks (`FineWine/scripts/identityv/render/depth.patch`). Only the D3D11 DLL and runtime manifest differ from Task 003. The game selected feature level 11.1. Frame numbers below are local to each process and device.
 
 | Sample | Depth and viewport | Backbuffer → presenter input | Observation |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ In the 20 samples from 13680 through 15960, each present had 293–313 recorded 
 
 ## Where validation stops
 
-The [trace](../Tools/Render/DepthTrace.hpp) observes accepted output-merger binds, depth clears, successful PreDraw calls and Present1 before submission. It records the actual DSV, RT slot zero, viewport zero, view key, texture serial, format, sample count, comparison and write permission. A draw can still produce zero fragments. DXMT can omit undersized depth views and rename storage on a full clear. Texture serials identify objects, not stable GPU allocations. The trace stores no resources, pointers, account data or pixels.
+The trace (`FineWine/scripts/identityv/render/DepthTrace.hpp`) observes accepted output-merger binds, depth clears, successful PreDraw calls and Present1 before submission. It records the actual DSV, RT slot zero, viewport zero, view key, texture serial, format, sample count, comparison and write permission. A draw can still produce zero fragments. DXMT can omit undersized depth views and rename storage on a full clear. Texture serials identify objects, not stable GPU allocations. The trace stores no resources, pointers, account data or pixels.
 
 Groups are consecutive draws with the same recorded state. They do not track scissor changes, material, camera, shader inputs or all render targets. Each present, occlusion or resize discards the groups. Sampling covers the first eight submitted frames, every 120th frame and changes of backbuffer, spatial flag or output dimensions. More than 96 groups, a deferred list or missing rows make a sample incomplete. The [analyzer](../Tools/Render/depth.py) never authorizes sampling.
 
@@ -58,7 +58,7 @@ For a fresh build only, use a single retained Task 003 tree. Preparation refuses
 set -- ../FineWine/build/idv.????????/compile-resume.log
 test "$#" = 1 || exit 1
 base="$(dirname "$1")"
-Tools/Render/build.sh "$base" --depth
+../FineWine/scripts/identityv/render/build.sh "$base" --depth
 # Set runtime to the printed Native runtime path.
 ./Native\ Identity\ V.command --depth --prepare "${runtime:?Set the depth runtime path}"
 bash Tests/depth-guest.sh "$base"

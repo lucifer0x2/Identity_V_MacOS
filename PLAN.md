@@ -16,11 +16,11 @@
 
 The user chose A + C and ruled out Rosetta entirely. Retain A's Swift launcher, dedicated Wine prefix and DXMT. Use C's ARM64 Wine and FEX for both x86 and x64. Target the Windows client and the supplied LoadingBay installer. No purchases or system changes.
 
-The target is an M3 Pro MacBook Pro with 11 CPU cores, 14 GPU cores, 18 GB of unified memory and macOS 26.7.3. The supplied installer is PE32 x86. The standalone x64 client used D3D11 through DXMT and finished updating, but a version warning blocked login. Supported frame rates and active display refresh rate remain unknown.
+The target is an M3 Pro MacBook Pro with 11 CPU cores, 14 GPU cores, 18 GB of unified memory and macOS 26.7.3. The supplied installer is PE32 x86. The standalone x64 client used D3D11 through DXMT and finished updating, but a version warning blocked login. [Training measurements](docs/pc-fps-input.md#native-game-submissions-in-training) show about 60 game submissions per second on a 120 Hz display.
 
 ### LoadingBay
 
-[Task 002](tasks/002-loadingbay-handoff.md) reached Loading Bay login in a separate prefix with KosmicKrisp. All 444 verified files are in the expected C: directory. Loading Bay still shows Install and stalls at AriaDownloader. The official manifest's startup executable completed the update on an APFS clone. The user reported working gameplay and the logs show training activity. Verify a fresh launch from the packaged app, a full match, input, audio and sustained performance separately. The obsolete standalone client was removed and its prefix archived. Preserve both installers, the archive and both Loading Bay copies.
+[Task 002](tasks/002-loadingbay-handoff.md) reached Loading Bay login in a separate prefix with KosmicKrisp. The user removed both pre-update distributions after verifying the updated client. Loading Bay still shows Install and stalls at AriaDownloader. The official manifest's startup executable completed the update on an APFS clone. The user reported working gameplay and the logs show training activity. Verify a fresh launch from the packaged app, a full match, input, audio and sustained performance separately. The obsolete standalone client was removed and its prefix archived. Preserve both installers, the archive and both updated IDV-Check copies.
 
 ### Implementation
 
@@ -45,7 +45,23 @@ Keep the launcher outside the render loop. Use the official installer, updater a
 - [CrossOver compatibility reports](https://www.codeweavers.com/compatibility/crossover/identity-v) and [ARM64 preview limitations](https://www.codeweavers.com/blog/mjohnson/2026/7/31/crossover-preview-the-right-to-bear-arm64-on-mac)
 - [Apple Metal performance measurements](https://developer.apple.com/documentation/xcode/monitoring-your-metal-apps-graphics-performance/)
 
-## Next session — Task 004, Native SUPER
+## Next work — independent gamepad movement
+
+The player wants continuous left-stick headings with an independent right-stick camera. In the [Game only test](docs/pc-fps-input.md#independent-left-stick-test), the player stood still while the camera worked. Wine received intermediate angles, but the game made zero XInput state calls. The engine imports DirectInput and Raw Input. Their use for movement remains unknown.
+
+1. In a separate Wine trial, verify a known controller reader first. Then check whether the client enumerates a joystick and reads its X/Y axes through DirectInput or registers a gamepad or joystick through Raw Input. Separate controller activity from keyboard, mouse and helper traffic. Keep only aggregate findings in shared notes.
+2. If the client consumes analog movement, prototype a Wine-side bridge for the observed interface. Keep the client unchanged. Preserve the right stick, buttons, pause, neutral rearming and live WASD fallback. If only keyboard movement is available, retain WASD and document the limit. Avoid camera steering and automated key alternation.
+3. In training, hold the camera still and compare repeated paths at 0°, 15°, 30° and 45° over equal time. Require distinct intermediate travel directions, then check independent camera movement, focus loss, reconnect and switching back to WASD. Record results in the [input report](docs/pc-fps-input.md).
+
+## Deferred trial — 60 to 120 FPS interpolation
+
+The player deferred implementation to a later session. The [offline MetalFX test](docs/pc-fps-input.md#interpolated-frames) used known motion and depth. Its median GPU cost was 2.53 ms at 1512 × 949 and 9.70 ms at 3024 × 1898. Neither measurement includes gameplay. Live motion vectors and reliable matching depth remain unverified.
+
+1. Start with a disposable DXMT build at direct resolution. Test motion estimation on consecutive frames against known intermediate images. Check moving edges, stationary HUD, occlusions and camera cuts. Use MetalFX only with valid inputs.
+2. If quality and timing permit, present a midpoint followed by the real frame, targeting 8.33 ms spacing. Keep generation optional. Invalidate history on scene cuts, resize or mode changes and fall back to original presentation on missing inputs or missed deadlines.
+3. Measure game submissions, distinct displayed frames, pacing, GPU cost and input latency separately in training. Compare OFF and ON at the same resolution. Check fast camera pans, text and character edges before testing 2×. Preserve Task 004 toggles and the installed build during the trial.
+
+## Task 004, Native SUPER
 
 Start with the [Task 004 handoff](tasks/004-native-super-handoff.md) and the [Native SDR baseline](docs/native-render.md). The user saw little difference between ON and SUPER. Both modes reached DXMT. The measured difference of 4.55 levels on a 0–255 scale covers one login sidebar only. The goal is a visible improvement to character and environment detail in motion, with readable UI and stable frame delivery on the M3 Pro.
 
@@ -65,6 +81,10 @@ Start with the [Task 004 handoff](tasks/004-native-super-handoff.md) and the [Na
 | SUPER | Stronger adjustable detail and contrast, with depth effects only when validated. |
 
 Preserve live switching through both launcher and CLI. Show the effective mode, scaling and fallback reason during comparison. Test dark and bright scenes, moving foliage, character edges and HUD text in training. Use the verification protocol above, targeting sustained 60 FPS when supported. Report any performance gap and pending user checks. Keep the nightly and the current trial available for rollback.
+
+## Task 005, FineWine renderer
+
+The [renderer migration](tasks/005-finewine-render-handoff.md) keeps the DXMT implementation and offline graphics build in the local FineWine fork. The [launcher build](README.md#build-and-checks) consumes its verified runtime with the same v4 file and manifest. Keep native controls, game setup and isolated guest checks in IdentityV. Validate a new runtime against both shadow methods at direct and 2× scaling before replacing a packaged build.
 
 ## Open decisions
 

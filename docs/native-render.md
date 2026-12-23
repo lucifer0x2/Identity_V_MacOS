@@ -38,7 +38,7 @@ Use the completed locked FineWine build directory containing `compile-resume.log
 ./build.sh
 ./test.sh
 set -- ../FineWine/build/idv.????????/compile-resume.log
-test "$#" = 1 && Tools/Render/build.sh "$(dirname "$1")"
+test "$#" = 1 && ../FineWine/scripts/identityv/render/build.sh "$(dirname "$1")"
 ```
 
 Set `runtime` to the printed runtime directory. Run preparation once from a logged-in Terminal with the game closed. It refuses to overwrite an existing trial. Preserve any prior trial before rebuilding. The trial bundle has its own identifier and omits the Loading Bay URL handler. It runs four probes, then clones the working client with APFS into its new prefix. It does not include the Loading Bay launcher. Wine can still access host paths via Z:.

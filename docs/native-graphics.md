@@ -1,5 +1,17 @@
 # Anime4K 3D and NNAO on Metal
 
+## Installed launcher
+
+The main app includes the live filters described below. Use **IDV** or the launcher panel. **Shadows** selects Off, SSAO or NNAO. The two methods share the same matching checks and draw location. The classic path uses the distance-aware SSAO pass. The neural path uses the geometry and occlusion passes. Direct presentation supports Detail and either shadow method. Only 2× spatial presentation supports the Anime4K models.
+
+The `shadowSelection=v1` capability enables bit 7 of v4 request byte 2 alongside the shadow bit for SSAO. NNAO retains the original shadow bit alone. The renderer echoes the method in report byte 10 for active and unmatched frames. Older trial builds retain their original controls. The CLI accepts one of `--ssao`, `--no-ssao`, `--nnao` or `--no-nnao` per command. Disabling the inactive method preserves the selected one.
+
+```sh
+./SUPER\ Identity\ V.command --render super --detail --ssao
+./SUPER\ Identity\ V.command --render super --anime-aa --nnao
+./SUPER\ Identity\ V.command --render super --no-anime --no-nnao --no-detail
+```
+
 ## Compare Detail in play
 
 Open **Detail Identity V.command** with the other clients closed. Select **Play Identity V** and keep this launcher open. Its **Detail** checkbox identifies the new profile. Start at SUPER 100%, full frame, with Anime4K and NNAO off. The game can remain in Direct. Check the **Active** line for **Detail**.
@@ -8,7 +20,7 @@ Open **Detail Identity V.command** with the other clients closed. Select **Play 
 2. For a comparison with the unprocessed presentation, enable **Split · OFF left** and move the subject through the center. Turn split off for full frame. OFF or strength zero bypasses all effects. The strength slider scales the whole SUPER treatment.
 3. Check hair, grass and bright text in motion. Reduce strength if fine detail shimmers. Turn Detail off to return to the previous SUPER. The earlier Graphics profile and its saved controls remain separate.
 
-The [Metal filter](../Tools/Render/Comparison.metal) keeps SUPER's tone curve and replaces its sharpening stage. It estimates local brightness with cross samples at radii 1, 3 and 8 pixels in Direct and 1, 6 and 16 with spatial scaling. A soft limit bounds the brightness correction. A separate mask reduces the broad contribution near contrasting edges. It also raises color separation on less saturated surfaces. The filter operates on the completed SDR picture, including the HUD. It adds no history, new weights or extra render pass. It can amplify noise and cannot recover missing geometry.
+The Metal filter (`FineWine/scripts/identityv/render/Comparison.metal`) keeps SUPER's tone curve and replaces its sharpening stage. It estimates local brightness with cross samples at radii 1, 3 and 8 pixels in Direct and 1, 6 and 16 with spatial scaling. A soft limit bounds the brightness correction. A separate mask reduces the broad contribution near contrasting edges. It also raises color separation on less saturated surfaces. The filter operates on the completed SDR picture, including the HUD. It adds no history, new weights or extra render pass. It can amplify noise and cannot recover missing geometry.
 
 New `--graphics` builds advertise `graphics.dxmt.nativeDetail=v1`. The optional control uses bit 6 of request byte 2 and report byte 10 in the private v4 file. Older builds omit the control. Effective Detail requires SUPER, eligible output and nonzero strength. Enabling the checkbox selects SUPER and restores strength from zero. The switch persists independently of the scaler and NNAO.
 
@@ -42,7 +54,7 @@ Quit other game instances and helpers. Open **Graphics Identity V.command**, kee
 - **Anime4K 3D** replaces the spatial scaler on 2× SDR output. **AA** selects the model for aliased input. If **Direct** appears, use the game window's **View → MetalFX Upscaling** (Control-Command-U). The switch starts off and affects only that process. With ordinary Retina scaling, 1334 × 750 can become 2668 × 1500. On other ratios or unsupported textures the original path continues and the panel reports **Anime4K skipped**.
 - **NNAO** uses the [phase 3 depth checks](native-contact.md). **Active** means that DXMT encoded a pass. **No matching depth** means it skipped the frame. Menus and transitions can have no depth. Look at contact with nearby walls and compare distant grass while moving. Alignment, cut stability, HUD separation and visual quality in play remain unverified.
 - Enabling an effect in the UI selects SUPER and restores 100% if strength was zero. OFF, ON and zero strength bypass both effects while remembering the switches. Strength controls grading and shadow attenuation. Anime4K is a discrete scaler. Split leaves the original scaler on the left and compares the entire SUPER pipeline on the right. Use full frame and change one switch at a time to isolate it.
-- To roll back, disable both effects or select OFF. Quit the game, helper and launcher before reopening **SSAO Identity V.command**, **SUPER Identity V.command** or the ordinary app. Each has a separate working copy and preferences.
+- To return to ordinary SUPER, turn off the extra effects. Quit the game, helper and launcher before opening a separate trial. **SUPER Identity V.command** and **IdentityV.app** share one working copy.
 
 ```sh
 ./Graphics\ Identity\ V.command --render super --full --strength 100 --anime --nnao
@@ -53,21 +65,23 @@ Quit other game instances and helpers. Open **Graphics Identity V.command**, kee
 
 ### Implementation and evidence
 
-The private [DXMT patch](../Tools/Render/live.patch) adds `nativeGraphics=v1` on top of the flow and contact build. The launcher uses `IDV_NATIVE_RENDER=v4` and a separate 16-byte `idv-render-v4.bin` with the [comparison layout](native-super.md#data-and-compatibility). Request byte 3 is 4. Byte 2 holds split, NNAO, standard and AA in bits 0–3. The scaler bits are mutually exclusive. Report byte 10 keeps the split, active and missed depth bits and uses bits 3–5 for standard, AA and scaler fallback. Effective status follows encoded frames and expires after three seconds.
+The private DXMT patch (`FineWine/scripts/identityv/render/live.patch`) adds `nativeGraphics=v1` on top of the flow and contact build. The launcher uses `IDV_NATIVE_RENDER=v4` and a separate 16-byte `idv-render-v4.bin` with the [comparison layout](native-super.md#data-and-compatibility). Request byte 3 is 4. Byte 2 holds split, NNAO, standard and AA in bits 0–3. The scaler bits are mutually exclusive. Report byte 10 keeps the split, active and missed depth bits and uses bits 3–5 for standard, AA and scaler fallback. Effective status follows encoded frames and expires after three seconds.
 
-[Live.metal](../Tools/Render/Live.metal) reconstructs approximate view positions from forward depth and a scene-relative foreground reference. It assumes a centered projection with focal length 0.96 times the input height. Neighbor differences estimate normals. The pass runs after the matched scene composite and before later draws. Shadow reduction fades with distance and is capped at 22%. The scaler reads the completed backbuffer including text. No gameplay readback, network model access or training occurs. The verified weights are embedded in the private build. Keep that binary local.
+Live.metal (`FineWine/scripts/identityv/render/Live.metal`) reconstructs approximate view positions from forward depth and a scene-relative foreground reference. It assumes a centered projection with focal length 0.96 times the input height. Neighbor differences estimate normals. The pass runs after the matched scene composite and before later draws. Shadow reduction fades with distance and is capped at 22%. The scaler reads the completed backbuffer including text. No gameplay readback, network model access or training occurs. The verified weights are embedded in the private build. Keep that binary local.
 
-[Temporary textures](../Tools/Render/Live.hpp) allocate on demand and remain cached per encoding context. Two RGBA16F feature maps take 16 bytes per input pixel. Normals with depth and the R16F map take another 10. Together at 1512 × 949 this is about 35.6 MiB before alignment, driver allocations, presentation and in-flight frames. Actual process memory remains unmeasured.
+Temporary textures (`FineWine/scripts/identityv/render/Live.hpp`) allocate on demand and remain cached per encoding context. Two RGBA16F feature maps take 16 bytes per input pixel. Normals with depth and the R16F map take another 10. Together at 1512 × 949 this is about 35.6 MiB before alignment, driver allocations, presentation and in-flight frames. Actual process memory remains unmeasured.
 
 The x64 D3D11 fixture passed direct and fixed 2× presentation. At 128 × 72 NNAO changed 407 pixels, or 215 on the right alone with split enabled. Blue loss at the near, middle and far edges was 23, 0 and 0 levels. At 160 × 90 it was 30, 1 and 0. The overlay, alpha, reverse depth, stale frame and zero checks passed. These are pre-scaling samples. The live client reported direct fallback, both Anime4K modes at 2668 × 1500, return to MetalFX, and both active and skipped NNAO. After a resize to 1512 × 949 the same process reported Anime4K 3D AA and active NNAO at 3024 × 1898. Some frames had no match. Reports establish which passes ran. Matched gameplay comparisons and sustained FPS remain pending.
 
 ### Rebuild locally
 
-Use an idle prepared [distance-aware SSAO profile](native-contact.md) and a completed locked Task 003 build. Prepare the pinned inputs once as described below. Set `base` to the completed build and `runtime` to the new runtime printed by the render build. Preparation refuses to replace an existing graphics trial. Run fixtures only with the trial closed. They finish at SUPER full frame with both switches off.
+For a standalone package, follow [build and checks](../README.md#build-and-checks). For the separate graphics trial, use an idle prepared [distance-aware SSAO profile](native-contact.md) and a completed locked Task 003 build. Set `base` to the completed directory. The FineWine builder prints the absolute path to the new runtime. Trial preparation refuses to replace an existing trial. Run fixtures only with the trial closed. They finish at SUPER full frame with both switches off.
 
 ```sh
+../FineWine/scripts/identityv/render/build.sh "$base" --graphics
+# Set runtime to the printed absolute path before continuing.
+export IDV_GRAPHICS_RUNTIME="${runtime:?Set the new Runtime path}"
 ./build.sh
-Tools/Render/build.sh "$base" --graphics
 ./Graphics\ Identity\ V.command --prepare "$runtime"
 bash Tests/depth-guest.sh "$base" --graphics
 IDV_TEST_SPATIAL=1 bash Tests/depth-guest.sh "$base" --graphics
@@ -83,7 +97,7 @@ Open **Graphics Preview.command**. The Courtyard sample is an original perspecti
 - Choose **Open PNG…** or switch to **PNG** when an input was supplied at launch. A plain screenshot disables NNAO. Its color cannot supply reliable geometry. Use an opaque SDR image for MetalFX comparisons.
 - This viewer leaves the client, launcher, SSAO profile and nightly unchanged. It does not capture frames or run the [self-trained model](native-neural.md). The DXMT trace has no verified per-frame camera calibration or paired normals.
 
-On a fresh checkout, run the first command once to obtain the pinned input data. Only that explicit mode can fetch files. Apple Silicon, Xcode and Python 3 are required. No package installation is needed.
+The preview and FineWine share the private input directory `../FineWine/build/identityv-graphics/`. Existing verified inputs work offline. On a fresh checkout, review the sources and obtain approval before using the first command to fetch missing inputs. Apple Silicon, Xcode and Python 3 are required. No package installation is needed.
 
 ```sh
 ./Graphics\ Preview.command --prepare
@@ -95,10 +109,10 @@ On a fresh checkout, run the first command once to obtain the pinned input data.
 
 ### Fixed inputs and provenance
 
-[prepare.py](../Tools/Graphics/prepare.py) checks the SHA-256 of each source before processing. It rejects a changed file even with --prepare. It parses numbers from the shader text and reads four fixed 32 × 32 BGRA8 filters in memory. No external shader, script or executable runs. The downloaded data stays under the ignored build directory. Only local Metal kernels compile. No automatic updates or training.
+prepare.py (`FineWine/scripts/identityv/render/prepare.py`) checks the SHA-256 of each source before processing. It rejects a changed file even with --prepare. It parses numbers from the shader text and reads four fixed 32 × 32 BGRA8 filters in memory. No external shader, script or executable runs. The downloaded data stays under the ignored build directory. Only local Metal kernels compile. No automatic updates or training.
 
-- The MIT [standard](https://github.com/bloc97/Anime4K/blob/7684e9586f8dcc738af08a1cdceb024cc184f426/glsl/Upscale/Anime4K_3DGraphics_Upscale_x2_US.glsl) and [AA](https://github.com/bloc97/Anime4K/blob/7684e9586f8dcc738af08a1cdceb024cc184f426/glsl/Upscale/Anime4K_3DGraphics_AA_Upscale_x2_US.glsl) shaders retain bloc97's notice in the local originals. Keep those notices with any redistributed copies. [Anime.metal](../Tools/Graphics/Anime.metal) uses three convolutions, half-precision intermediate textures, signed feature splitting and a 2× residual over bilinear RGB. It preserves sampled alpha.
-- [Daniel Holden's NNAO publication and shader archive](https://theorangeduck.com/page/neural-network-ambient-occlusion) supply the pretrained filters and layer parameters. The extras archive has no explicit redistribution license. Its weights stay local. [Occlusion.metal](../Tools/Graphics/Occlusion.metal) adapts the 16-sample spiral to 16 fixed rotations, folds normalization into the first layer, removes the flat-surface response, tapers subpixel contributions and limits attenuation to 45%. A 5 × 5 bilateral filter reduces repeating patterns. An earlier four-rotation version cost less but produced visible bands. This adaptation can still show noise, halos or shimmer.
+- The MIT [standard](https://github.com/bloc97/Anime4K/blob/7684e9586f8dcc738af08a1cdceb024cc184f426/glsl/Upscale/Anime4K_3DGraphics_Upscale_x2_US.glsl) and [AA](https://github.com/bloc97/Anime4K/blob/7684e9586f8dcc738af08a1cdceb024cc184f426/glsl/Upscale/Anime4K_3DGraphics_AA_Upscale_x2_US.glsl) shaders retain bloc97's notice in the local originals. Keep those notices with any redistributed copies. Anime.metal (`FineWine/scripts/identityv/render/Anime.metal`) uses three convolutions, half-precision intermediate textures, signed feature splitting and a 2× residual over bilinear RGB. It preserves sampled alpha.
+- [Daniel Holden's NNAO publication and shader archive](https://theorangeduck.com/page/neural-network-ambient-occlusion) supply the pretrained filters and layer parameters. The extras archive has no explicit redistribution license. Its weights stay local. Occlusion.metal (`FineWine/scripts/identityv/render/Occlusion.metal`) adapts the 16-sample spiral to 16 fixed rotations, folds normalization into the first layer, removes the flat-surface response, tapers subpixel contributions and limits attenuation to 45%. A 5 × 5 bilateral filter reduces repeating patterns. An earlier four-rotation version cost less but produced visible bands. This adaptation can still show noise, halos or shimmer.
 - Real-ESRGAN and MLX-DLSS are deferred. Neither was installed, audited for automatic updates or forked in this step.
 
 ### Optional paired data

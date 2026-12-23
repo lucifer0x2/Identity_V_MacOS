@@ -1,0 +1,177 @@
+# Task 004 graphics history
+
+### Plan Task 004 for the next session — 2026-12-21
+
+The user requested a written plan for another session. Record the rendering roadmap, depth feasibility criteria and verification steps in PLAN.md and a new handoff. The published IdentityV baseline is 6e43b2e on research/dlss5-feasibility. The local FineWine fork is at 414fbec.
+
+### Hand off Task 004 — 2026-12-21
+
+Updated [PLAN.md](../../PLAN.md) and added [Task 004](../../tasks/004-native-super-handoff.md). The next session starts with scene depth validation and can continue with a same-frame comparison and adjustable color effects independently. git diff --check, a Python local link and anchor check, bash -n on the command block and wc -l -c AGENTS.md passed. Documentation only. No build, guest execution, runtime switch or publication.
+
+### Start Task 004 phase 1 — 2026-12-21
+
+Investigate scene depth only. Preserve the planning edits, nightly, existing trials and client data. Add Tools/Render/DepthTrace.hpp, depth.patch and a trace analysis tool, Tests/DepthGuest.cpp and trace checks. Extend Tools/Render/build.sh and Native Identity V.command for an isolated opt-in candidate. Record the decision in docs/native-depth.md, update AGENTS.md and this log. The launcher and gamepad helper are open in the original trial. All five logged game processes exited 0 and no dwrg process was found. Fork policy suites passed 5 and 15 tests before work.
+
+### Verify Task 004 phase 1 — 2026-12-21
+
+Tools/Render/build.sh with --depth passed the offline build and 45 native checks. The sandbox denied external xcrun cache writes. diff -qr found only the manifest and ARM64X d3d11.dll changed versus Task 003. cmp confirmed the installed DLL. ./build.sh, --doctor and Native Identity V.command --depth --prepare passed both guest architectures and both D3D11 probes despite Wine window errors at initialization. LaunchServices rejected a script-only fixture. A signed ARM64 launcher resolved it. bash Tests/depth-guest.sh passed three runs, including fixed 2× MetalFX. Replayed the final analyzer assertions on all three retained logs.
+
+The first game run reached login, resized twice, switched OFF → ON → SUPER → OFF and exited 0. The user handled login on relaunch and confirmed training. python3 -B Tools/Render/depth.py and a bounded frame review found intermediate D24S8 with no depth writes to the presented buffer. See [depth evidence and limits](../native-depth.md). Keep color only. No measured gameplay FPS, depth sampling cost or pixel alignment in game.
+
+### Enable gamepad and stop Task 004 phase 1 — 2026-12-21
+
+At the user's request opened the depth launcher's UI alongside its running CLI and enabled Gamepad. Verified the helper in the depth prefix and Active status. Leave the game and launcher open for the user. The original trial remains separate. ./test.sh passed Go tests and vet, Swift checks, Metal readbacks, 13 Python tests and ARM64 bundle checks. Both fork suites passed again. bash -n, git diff --check in both repositories, git apply --check on the retained source and shasum -a 256 -c for the nightly manifest, live selection and working executable passed. Raw evidence remains in .build/depth and .build/depth-trial. No runtime promotion or publication.
+
+### Start Task 004 phase 2 — 2026-12-21
+
+Build an isolated color comparison using a private APFS clone of the idle phase 1 prefix to retain local login state. All three depth client runs exited 0. No client or Wine server found. Preserve the source, nightly, Task 003 and original trial. Avoid account actions. The fork policy suites passed 5 and 15 checks.
+
+Plan to add Tools/Render/Comparison.hpp, Comparison.metal, comparison.patch and a prefix clone helper. Extend Tools/Render/build.sh, Native Identity V.command, Sources/{NativeRender,NativePanel,Runtime,Runner,Command}.swift and Tests/{NativeRenderTests,NativeMetal}.swift. Add comparison fixtures and test wiring, docs/native-super.md and update AGENTS.md and this log. Check v1 compatibility, live state, same-frame pixels, guest execution and rollback.
+
+### Verify Task 004 phase 2 — 2026-12-21
+
+See [Native SUPER](../native-super.md) for the comparison and procedures. Tools/Render/build.sh with --super compiled offline. The sandbox denied external xcrun cache writes and the upstream build emitted warnings. All 45 native checks passed. diff -qr against Task 003 found changes only in runtime.json and the ARM64X d3d11.dll. cmp matched the deployed DLL and staged comparison sources. ./build.sh and --doctor passed. Preparation verified 2,584 independent files and drive mappings before the new prefix ran. All four guest probes passed despite Wine shell window errors.
+
+bash Tests/depth-guest.sh with --super passed legacy, direct, live switches, resize, zero strength and fixed spatial scaling. Disposable CLI tests passed both old/new combinations, malformed arguments and persistence. A repeated prepare reached mkdir before failing because Bash 3.2 ignored a failed compound test under set -e. Added explicit exits and verified rejection before creation. Added SUPER Identity V.command for Finder. ./test.sh passed Go tests and vet, Swift type checks, mapped controls, Metal pixel and motion assertions, 13 Python tests and ARM64 bundle checks. Both fork suites passed again. Shell syntax checks, git diff --check in both trees and local link checks passed. All changed handwritten code is below 200 lines.
+
+### Stop Task 004 phase 2 — 2026-12-21
+
+The UI selected SUPER, split and 65%, confirmed by --status. Launched the real client with SUPER 100% split. The user noticed the midpoint. Switched to full via CLI and verified the change on the same process. The game reached login success and battle initialization, scaled to 3024 × 1898 with MetalFX and exited 0. Left the launcher and gamepad helper running. No account actions by the agent. shasum -a 256 -c matched all 15 baseline files across the nightly and two earlier trials. No promotion or publication. Retain private evidence under .build/super, .build/depth and .build/super-trial. Game relaunch, matched training quality and sustained FPS remain open.
+
+### Add menu bar switching to the SUPER trial — 2026-12-21
+
+Expose OFF, ON and SUPER from the macOS menu bar through the same control used by the launcher. Add Sources/NativeMenu.swift and Tests/NativeMenuTests.swift, connect Sources/NativePanel.swift, test.sh and update docs/native-super.md and this log. Refresh only the prepared trial launcher, retaining the existing runtime, login profile and gamepad configuration. The game has exited.
+
+### Verify menu bar switching and stop — 2026-12-21
+
+./build.sh passed. Staged a signed SUPER launcher and retained the previous app privately. diff -qr found only the launcher executable changed. Restarted the launcher and restored the gamepad helper to Ready. The accessibility tree showed IDV, all three modes and the split toggle. The UI driver routed the extra menu through the application menu and could not click it. Tested AppKit menu dispatch on a disposable profile instead. The test initially lacked an NSApplication instance. With it initialized, ./test.sh passed including OFF, ON, SUPER, split, externally updated strength and mode checkmarks. No game relaunch or fullscreen click test.
+
+codesign --verify --strict, bash -n test.sh, git diff --check and shasum -a 256 -c passed for the selected checks. The SUPER manifest, executable and control match the pre-update copies. The current request remains SUPER 100% full. All changed code is under 200 lines. Local evidence stays under .build/super/menu.
+
+### Publish Task 004 phases 1 and 2 — 2026-12-21
+
+The user requested a new branch, commit and push before phase 3. Created feature/task-004-native-super from 6e43b2e. Include the planning, depth trace, SUPER comparison, menu and related tests and notes. Keep trial data, binaries and raw evidence private.
+
+### Verify publication and start Task 004 phase 3 — 2026-12-21
+
+git ls-remote matched a611008 on the new branch. git diff --cached --check, bash -n, ./test.sh (including Metal and 13 Python tests) and both fork policy suites (5 and 15 tests) passed. Replaying the three phase 1 logs with Tools/Render/depth.py found no direct depth in 29, 199 and 94 samples. Both SUPER clients exited 0. No game or Wine server was running.
+
+Trace intermediate color dependencies in a separate --flow trial. Keep gameplay color-only until depth and HUD alignment are proven. Plan edits to Tools/Render/{DepthTrace.hpp,depth.py,build.sh}, Native Identity V.command, Tests/{DepthGuest.cpp,depth-guest.sh}, test.sh, AGENTS.md and this log. Add Tools/Render/{flow.patch,flow.py}, Tests/{test_flow.py,Contact.metal,Contact.swift} and docs/native-contact.md. Check D24S8, copies, resource bindings, resize, scaling and a synthetic contact shadow with Metal timings. Preserve all existing trials.
+
+### Check Task 004 phase 3 in the client — 2026-12-21
+
+The isolated client reached the Login window and exited 0 via Quit dwrg. All 50 samples lacked a depth route. Training needs the user to log in. Add a color-only notice to Sources/{NativeRender,NativePanel,Command}.swift and Tests/NativeRenderTests.swift for the flow profile. Link the report in README.md. Refresh only the new trial launcher after rebuilding. Also correct a test import that passed discovery but failed direct module invocation.
+
+### Investigate Task 004 phase 3 input overflow — 2026-12-21
+
+Reopened the game for the user. The direct client command omitted the controls, so opened the matching UI as a separate process and verified the IDV menu and active mode. Some early draws exceeded 16 texture inputs. Reject incomplete presents and build a separate 128-slot variant with 1,024 groups. Keep the running trial intact. Move fixture shader code to Tests/DepthShaders.hpp and exercise high slots with repeated color inputs and depth bound together.
+
+### Verify Task 004 phase 3 and stop — 2026-12-21
+
+See [Native contact](../native-contact.md) for measurements and the fallback decision. Both real client sessions exited 0. Tools/Render/flow.py and a bounded Python replay confirmed 20 complete samples with joint color and depth inputs, 19 metadata paths and one subsequent ALWAYS write. No synchronized in-game depth image, proven HUD boundary, matched visual review or sustained game timings. Keep SUPER color-only. The isolated Metal probe passed with synthetic inputs and verified guest readback.
+
+Tools/Render/build.sh --flow completed twice offline with upstream warnings and denied external cache writes. ./build.sh, --doctor, --flow --prepare, both guest architectures and both D3D11 probes passed despite Wine shell window warnings. bash Tests/depth-guest.sh with --flow passed on the initial build and on a disposable prefix for the expanded build including the 18-input test. Verified live switching and persistence. ./test.sh passed Go tests and vet, Swift type checks, AppKit, Metal, 19 Python tests and ARM64 checks. The fork policy suites passed 5 and 15 tests.
+
+After the user quit, ps and lsof confirmed the flow trial was idle. Preserved its original runtime and updated only its ARM64X D3D11 DLL. The manifests differed in serialization and matched as JSON. With lock_load in Bash, verify.py passed 45 native checks. cmp, codesign --verify --strict, bash -n, git diff --check in both trees, local link checks and shasum -a 256 -c passed for the selected files. The flow client and settings and 15 baseline files matched. Signed launcher copies matched after removing signatures on disposable copies. No game relaunch on the expanded DLL. All changed code files are within 200 lines. Raw evidence stays in .build/phase3. Phase 3 remains local on feature/task-004-native-super.
+
+### Add an experimental SSAO switch — 2026-12-21
+
+The user requested a working toggle for testing. Build a separate opt-in trial with a clone of the idle flow prefix. Insert one Metal pass after the joint color and depth draw and before later draws. Check same-frame evidence, split, live switching, missing depth and rollback. Both fork suites passed before work.
+
+Plan Tools/Render/{SSAO.metal,SsaoMatch.hpp,SsaoPass.hpp,ssao.patch,DepthTrace.hpp,Comparison.hpp,build.sh,clone-prefix.py}, Sources/{Runtime,Runner,Command,NativeRender,NativeMenu,NativePanel}.swift, Tests/{NativeRenderTests.swift,NativeMenuTests.swift,DepthGuest.cpp,depth-guest.sh,SsaoGuest.hpp}, the Native and SSAO commands, README, docs/native-contact.md, AGENTS.md and this log.
+
+### SSAO switch verification and stopping point — 2026-12-21
+
+The [SSAO trial](../native-contact.md#try-ssao) has a separate launcher, runtime and private clone of the idle flow prefix. The build resumed after replacing an unsupported Metal dot call. The native checks passed for 45 files. Only the manifest and d3d11.dll differ from the locked runtime. ./build.sh, --doctor, --ssao --prepare, both D3D11 probes and codesign --verify --strict passed. The compiler reported external cache write denials. Raw build and test evidence stays in .build/ssao and .build/depth.
+
+The x64 guest uses Tests/DepthShaders.hpp for fixture shaders. bash Tests/depth-guest.sh with --ssao passed with direct output and IDV_TEST_SPATIAL=1. Full view changed 624 pixels and split changed 312 on the right. Bypass checks and switching off restored the reference. ./test.sh passed twice, including Swift, AppKit, Go tests and vet, Metal, 19 Python tests and ARM64 checks. Both fork suites passed again. The selected baseline and flow file digests matched.
+
+Opened SSAO Identity V.command and verified the launcher checkbox on and off with --status. Left the launcher open at SUPER 100% full frame with SSAO off for the user. No game session started in this profile during verification. In-game alignment, HUD separation and sustained performance remain open. Changes remain local on feature/task-004-native-super.
+
+### Fade distant SSAO in Task 004 — 2026-12-21
+
+The user reported strong distant edges in a practice screenshot. The active session reported SUPER 100%, spatial 3024 × 1898 and SSAO active, then off. Keep the running session intact. Plan Tools/Render/SSAO.metal, Tests/{DepthShaders.hpp,DepthGuest.cpp,SsaoGuest.hpp}, the trial selection in the Native command, clone helper and guest script if needed, docs/native-contact.md, AGENTS.md and this log. Test identical relative contacts at three depths in a fresh profile. Both fork suites passed before work.
+
+### Verify the distance fade and stop — 2026-12-21
+
+See [the revised shader and measurements](../native-contact.md#runtime-implementation-and-limits). Tools/Render/build.sh with --ssao passed the 45 native checks despite upstream compiler warnings and denied external cache writes. Only the ARM64X D3D11 DLL and JSON serialization differed from the original SSAO runtime. ./build.sh, ./test.sh, --doctor, --prepare and --check passed. The separate flow clone verified 2,579 files and mappings. Both fork suites passed again. All 20 selected baseline digests matched.
+
+The first guest ran before the probe server exited and failed with a WINEMSYNC mismatch. A retry after shutdown passed. Matched the SSAO guest to the probe setting and repeated bash Tests/depth-guest.sh with --ssao immediately after --check, then with IDV_TEST_SPATIAL=1. Both passed. First-pixel blue losses were 41, 10 and 0 from near to far. The fourth pixel changed only near the camera. Raw evidence stays in .build/ssao-distance and .build/depth.
+
+SSAO Identity V.command selects the new distance profile at SUPER 100% full frame with SSAO off. The existing game and launcher remained on the original profile. No in-game test of the new shader, matched frames or sustained timings yet. All changed code files are below 200 lines. Changes remain local.
+
+### Start Task 004 phase 4 — 2026-12-21
+
+Committed phase 3 as 96af308 and verified the remote feature/task-004-native-super ref after push. The user requested phase 4 next. Evaluate a small original residual CNN trained only on generated patches. Use an offline synthetic pan with a sharp reference, optional local PNG input, identical weights in Core ML and Metal, per-device compute plans, warmed timings and a standalone comparison. No external weights, live capture or launcher changes.
+
+Plan Tools/Neural/{train.py,model.py,Detail.metal,MetalDetail.swift,Frames.swift,Benchmark.swift,Preview.swift,Experiment.swift}, Neural Preview.command, test.sh, docs/native-neural.md, README.md, PLAN.md, AGENTS.md and this log.
+
+### Verify Task 004 phase 4 and stop — 2026-12-21
+
+See [offline neural detail](../native-neural.md). The first 3 × 3 model trailed the unsharp baseline. The final 5 × 5 model trained on 32,000 synthetic examples gained 0.294 dB over that control on the texture pan and lost 0.010 dB on rings. Repeated training matched byte for byte. Metal and Core ML agreed within one output level. MLComputePlan preferred ANE for both convolutions with CPU+ANE and All.
+
+Neural Preview.command --benchmark passed twice with the private PNG. Full Metal medians were 3.14 and 3.13 ms at 1512 × 949, and 2.75 and 2.20 ms on the supplied image. /usr/bin/time -l reported a 260 MiB peak footprint. Raw logs stay in .build/neural. Verified the AppKit divider at 70% and 50% and left the viewer open. Invalid input and unknown options failed as expected.
+
+./test.sh passed twice, including the offline model checks, Swift, Metal, AppKit, Go tests and vet, 19 Python tests and signature checks. bash -n, local links, git diff --check in both trees and all 20 selected baseline digests passed. Changed code stays below 200 lines. No live neural integration, gameplay clip or sustained FPS measurement. Phase 4 remains local after the phase 3 push.
+
+### Implement pretrained Anime4K 3D and NNAO — 2026-12-21
+
+Defer Real-ESRGAN and MLX-DLSS per user request. No audit or fork for those projects now. Implement both published Anime4K 3D variants and NNAO in a separate phase 4 Metal trial, with optional pinned data preparation, a matched 3D fixture, screenshot comparison and timings. No unattended downloads. Plan Graphics Preview.command, Tools/Graphics/{prepare.py,Anime.metal,Occlusion.metal,Scene.metal,Renderer.swift,Pipeline.swift,Preview.swift,Checks.swift,Main.swift}, tests, docs/native-graphics.md, README.md, AGENTS.md and this log. Reuse the frame decoder. Preserve the existing controls and game.
+
+Share the existing wipe view by extracting Tools/Neural/ComparisonView.swift from Tools/Neural/Preview.swift. Keep the original neural preview runnable.
+
+The initial four rotations produced visible bands. Test sixteen rotations, bilateral filtering, matched motion and flat surfaces. Add Tools/Graphics/Geometry.swift for paired, calibrated input, Tests/test_graphics.py for import checks, and archive closed Task 003 entries in docs/agents/runtime-history-2026-12-21.md.
+
+### Verify Anime4K 3D and NNAO and stop — 2026-12-21
+
+[Graphics preview](../native-graphics.md) records provenance, offline preparation, model differences, quality and timing. The first pan assertion shifted the fixed HUD. Corrected the reference to compare stationary HUD and moving geometry separately. Both scalar and pan checks passed. The initial development shell read a stale command offset when its script changed while open. The rebuilt viewer closed with status 0 and reopened with the private PNG and Courtyard available. Verified the two scalers, NNAO toggle, plain PNG bypass and divider in AppKit.
+
+Graphics Preview.command --prepare, --test and --benchmark passed. ./test.sh passed including Swift, AppKit, Metal, Core ML, Go tests and vet, 23 Python tests and bundle checks. All 20 selected digest checks passed. Raw logs stay in .build/graphics. No live renderer changes or model redistribution. NNAO still needs paired calibrated data for use outside the fixture. No gameplay timing or compatibility claim.
+
+### Enable Anime4K and NNAO in a separate game trial — 2026-12-21
+
+User requested in-game switches after the offline review. Keep the verified SSAO, SUPER and ordinary profiles intact. Use a new v4 control and private prefix. Substitute Anime4K only on eligible 2× spatial passes. Estimate normals and relative view depth from the verified forward depth candidate before later draws. Report skipped passes. Both local fork policy suites passed before work.
+
+Plan Tools/Render/{Live*.hpp,Live*.metal,live.patch,embed.py,build.sh,Comparison.hpp,DepthTrace.hpp,clone-prefix.py}, Tools/Graphics/{Anime,Occlusion}.metal, Sources/{NativeRender,NativeMenu,NativePanel,Runner,Runtime,Command}.swift, Native and Graphics game commands, Tests/{NativeMenuTests.swift,NativeRenderTests.swift,depth-guest.sh,SsaoGuest.hpp,DepthGuest.cpp}, test helpers, docs/native-graphics.md, README.md, PLAN.md, AGENTS.md and this log.
+
+### Verify live Anime4K and NNAO switches — 2026-12-21
+
+[Graphics trial report](../native-graphics.md) covers the v4 controls, separate profile, scope and rollback. Tools/Render/build.sh with --graphics passed local model checks, compilation and verification of 45 native files. The sandbox rejected external xcrun cache writes as before. ./build.sh, Graphics Identity V.command --prepare and --doctor passed. The clone verified 2,583 independent entries. Both guest architectures and D3D11 passed. Tests/depth-guest.sh --graphics passed direct and IDV_TEST_SPATIAL=1 runs including split, AA, resize, invalid depth and OFF. Added the closer test surface in Tests/DepthShaders.hpp. The 205-line fixture script keeps the temporary app and its synchronous host driver together. All other changed code is under 200 lines.
+
+The first ./test.sh run hit the stale synthetic status timestamp after the additional AppKit actions. Generating a fresh timestamp at each report fixed it. The full rerun passed Swift, AppKit, Metal, Core ML, Go, 23 Python tests and bundle checks. Both fork suites passed again (5 and 15 tests). All 20 selected SHA-256 baselines, both git diff --check commands, patch forward and reverse checks, bash -n, CLI rejection checks and wc -l -c AGENTS.md passed. Raw evidence is private under .build/live, .build/depth and the new profile.
+
+Verified both switches and AA through the launcher. Opened the copied client from Play Identity V. Confirmed direct bypass, enabled the process-local spatial switch and verified both scalers and return to MetalFX at 2668 × 1500. Left the game and panel running for the user. Later reports showed AA and NNAO active at 3024 × 1898 with intermittent depth misses. No account actions. Matched in-game quality, motion, memory and sustained timing remain open.
+
+### Improve visible detail in Task 004 phase 4 — 2026-12-21
+
+The user saw little difference. The graphics log ended with both options off and exit 0 after earlier AA and NNAO activity at 3024 × 1898. Add a switchable multiscale luminance filter in a new profile using the locked graphics build. Compare with the existing SUPER branch, including direct presentation. Keep all older profiles intact. Both fork checks passed.
+
+Plan Tools/Render/{Comparison.hpp,Comparison.metal,build.sh,clone-prefix.py}, Sources/{NativeRender,Runtime,NativePanel,NativeMenu,Command}.swift, Tests/{NativeMetal,NativeRenderTests,NativeMenuTests,DetailTests}.swift, Tests/depth-guest.sh, test.sh, the Native and Detail game commands, README, docs/native-graphics.md, AGENTS.md and this log.
+
+### Check phase 4 Detail in the desktop session — 2026-12-21
+
+The command session could not reach the Metal compiler service or Wine Mach port. The launcher passed all four probes through Run checks. The command-line open of the synthetic D3D11 app failed with OSStatus -10827. Add Tests/DetailPreview.swift for a visual comparison on the desktop with the same synthetic Metal checks and a draggable divider. Preserve the CLI test path.
+
+### Verify phase 4 Detail and stop — 2026-12-21
+
+[Trial instructions and results](../native-graphics.md#compare-detail-in-play) cover direct and spatial scaling. Tools/Render/build.sh with --graphics verified the new runtime and 45 native files. ./build.sh and the root launcher --doctor passed. Detail Identity V.command --prepare cloned 2,586 independent entries before the shell probe failed. Completed the checks in the launcher and set SUPER 100% full frame with Detail on via --render. The client passed all four probes again. --status and the renderer log showed Detail at 1334 × 750, return to old SUPER, 70% split, zero bypass, then full strength. The View menu enabled 2668 × 1500. Both Anime4K models worked with Detail. NNAO reported no match at login. Reopened the control panel after its window disappeared and confirmed the menu and panel both showed active Detail with MetalFX. Left the client and comparison available with Anime4K and NNAO off. No account input, match, sustained timing or game quality verdict.
+
+./test.sh passed Go tests and vet, Swift checks, AppKit and controls before MTLCompilerService error 141 on both attempts. The same Metal checks passed in the signed desktop preview, including all six contrast comparisons. The separate contact, Core ML and pretrained GPU suites did not run to completion. Tests/depth-guest.sh --detail compiled the guest but LaunchServices refused the shell launch, so neither synthetic guest run is verified. The 220-line driver retains both sides of the temporary app handshake. Other changed code in this step stays under 200 lines.
+
+Separate swiftc type checks, 23 Python tests, both fork suites (5 and 15), CLI rejection checks, bash -n, local links, both git diff --check commands, codesign, 31 baseline hashes and wc -l -c AGENTS.md passed. Raw evidence stays in .build/detail, the private trial logs and .build/depth. Changes remain local.
+
+### Investigate perceived Anime4K softness and stop — 2026-12-21
+
+The user reports a softer image when enabling Anime4K. Detail Identity V.command --status and rg on the current client log showed MetalFX → Anime4K AA → standard at 1512 × 949 to 3024 × 1898 with Detail active, SUPER 100% and NNAO off. Live.hpp substitutes the scaler. Anime.metal adds a learned brightness residual over bilinear RGB, which can leave fine edges softer. No matched gameplay pixel comparison or setting changes.
+
+### Finalize Task 004 phase 4 locally — 2026-12-21
+
+The user requested a commit followed by a final build. Include the phase 4 preview tools, graphics and Detail trials, controls, tests and documentation. Preserve the selected runtime, saved settings, installers and private model data. Check the staged diff, build the ARM64 launcher and offline graphics runtime from the committed source, then verify the outputs. No publication or further image tuning.
+
+### Verify the final phase 4 build and stop — 2026-12-21
+
+The user is satisfied with SUPER and remains unconvinced by the AI effects. Keep SUPER Identity V.command for regular play at the existing 100% full frame setting. Leave Anime4K and NNAO optional in the separate trials. No runtime, profile or settings replacement.
+
+Committed phase 4 as ac823eb. ./build.sh and Tools/Render/build.sh --graphics completed after the commit. The graphics build verified 45 native files. Both --doctor checks, strict signatures, shasum -a 256 -c and git diff --check passed. Compared with the prepared Detail trial, the launcher matched after removing signatures from temporary copies, the probes and gamepad matched byte for byte and the runtime differed only in JSON serialization and two build timestamps in d3d11.dll. No client relaunch. Local evidence and build hashes are in .build/phase4-final.
+
+./test.sh passed Go tests and vet, Swift compilation, AppKit and controls before the same Metal service error 141. The earlier desktop Metal checks cover the same code. Separate type checks, 23 Python tests and both fork suites (5 and 15) passed. No fresh full GPU suite or gameplay timings. Tests/depth-guest.sh is 220 lines to keep the fixture and host handshake together. All other changed code is within 200 lines.

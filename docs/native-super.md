@@ -22,9 +22,9 @@ The main game saves these settings in its Loading Bay working copy’s C: drive.
 
 The main app uses `~/Library/Application Support/com.netease.idv.finewine/loadingbay/prefix` and its own `Contents/Resources/Runtime`. Game, controller, Loading Bay and generated Wine program links share the embedded runtime. Diagnostic trials retain their isolated prefixes. The workspace `.identityv/loadingbay` is a backup. The installed app has no runtime or data dependency on that folder.
 
-The build input `.identityv/FineWine.app` has bundle ID `io.github.lucifer0x2.FineWine`, channel `local` and a Task 003 GUI built as `1469f5b-local`. The runtime ID is `finewine-12.0-rc1-idv-9548c1c9b04b-super-v2`. Its only differences from the locked Task 003 runtime are the SUPER manifest and ARM64X D3D11 DLL. The launcher checks the embedded fork identifier, channel, source lock field, runtime ID and graphics mode. Wine startup also checks the app, loader and server signatures.
+The local FineWine fork retains the phase 2 runtime for rollback. The [main build](../README.md#build-and-checks) embeds `finewine-12.0-rc1-idv-9548c1c9b04b-graphics-detail-v2`. The launcher checks the fork identifier, channel, source lock, runtime ID and graphics capabilities. Wine startup also checks the app, loader and server signatures.
 
-To reproduce the build input, stage a private copy of the verified Task 003 app. In its `Contents/Resources/Runtime`, copy `runtime.json` and `lib/dxmt/aarch64-windows/d3d11.dll` from the verified phase 2 runtime. Compare the entire resulting runtime with the phase 2 tree, ad hoc sign the staged app again and run the fork's locked verification. Use `./build.sh` to package the runtime and licenses in IdentityV.app. See [first launch](../README.md#first-launch-on-another-mac).
+The main app initializes `idv-render-v4.bin` from the valid mode, strength and split in the old v2 file once. That file remains unchanged. See [Task 004 graphics](native-graphics.md) for the additional controls.
 
 The old nightly, separate Runtime-SUPER and three replaced link targets are retained under `.identityv/rollback-20261221`. Returning to the previous layout also requires the launcher from before the fork switch. Keep the archive private. Verify the installed build with the following commands and **Tools → Run checks**.
 
@@ -73,7 +73,7 @@ Close the training game, helper and launcher first. Preparation refuses an exist
 set -- ../FineWine/build/idv.????????/compile-resume.log
 test "$#" = 1 || exit 1
 base="$(dirname "$1")"
-Tools/Render/build.sh "$base" --super
+../FineWine/scripts/identityv/render/build.sh "$base" --super
 # Use the printed Native runtime path for runtime.
 ./SUPER\ Identity\ V.command --prepare "${runtime:?Set the new runtime path}"
 bash Tests/depth-guest.sh "$base" --super

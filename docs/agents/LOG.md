@@ -215,3 +215,11 @@ The player reported a 3–4 s freeze on each chat emote in the faster NNAO test 
 ### Find the chat stall in FEX — 2026-12-23
 
 Taken up at the player's word. Typed messages stall the main thread because FEX translates generated pattern code again for each of them. FineWine has two FEX patches, `patches/fex/0024` and `0025`, and a test on its branch `feat/idv-occlusion-package`. See the result at the top of [Task 006](../../tasks/006-emote-stall-handoff.md). Tested on copies of the launcher and the prefix. The installed app and its profile are unchanged. Open: the player sends an emote in the ordinary chat with the new build.
+
+### Package a test app beside the installed one — 2026-12-25
+
+The player asked for test builds of the runtime with a launcher instead of scripts. `build-test-app.sh` packages this launcher as Identity V Test.app with its own identifier, copy of the game, names and caches. Wine runs inside sandbox rules that keep it out of the installed profile. The installed app takes the same paths as before.
+
+A panel for FineWine's scene effects is included but hidden. The effects froze the whole Mac twice in the first test, so FineWine locks them and no runtime declares `sceneEffects`. The test app now carries the runtime without them.
+
+A separate review found ten points, among them a test app that could be pointed at the installed profile, a fallback without the sandbox when its Info.plist is incomplete, and a replacement that could be interrupted. All are fixed and have tests or were tried by hand. The core and download tests, type checks and the four guest probes in the packaged app pass. The complete `test.sh` was not run, because it needs the regular app package beside the sibling FineWine checkout. Starting the game with Play from this app has worked in two sessions of the player.

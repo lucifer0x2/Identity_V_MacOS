@@ -25,11 +25,11 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet Gamepad/{main_windows,input_windo
 test -x IdentityV.app/Contents/Resources/gamepad.exe
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -typecheck Sources/*.swift
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
-  Sources/{Frames,GameImport,Local,LoginLink,NativeMenu,NativeRender,NativeSettings,Runner,Runtime}.swift \
-  Tests/{Core,LauncherProfileTests,NativeMenuTests,NativeRenderTests}.swift -o .build/core-tests
+  Sources/{Frames,GameImport,Local,LoginLink,NativeMenu,NativeRender,NativeSettings,Runner,Runtime,SceneEffects,TestProfile}.swift \
+  Tests/{Core,LauncherProfileTests,NativeMenuTests,NativeRenderTests,TestProfileTests}.swift -o .build/core-tests
 .build/core-tests
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \
-  Sources/{Local,GameDistribution,GameDownload}.swift Tests/GameDownloadTests.swift -o .build/download-tests
+  Sources/{Local,TestProfile,GameDistribution,GameDownload}.swift Tests/GameDownloadTests.swift -o .build/download-tests
 .build/download-tests
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 -parse-as-library \
   Tests/{NativeMetal,DetailTests,DetailPreview}.swift Tools/Neural/{Frames,ComparisonView}.swift -o .build/native-metal-tests
@@ -46,9 +46,9 @@ else
   echo "SKIP pretrained GPU checks. Prepare the graphics models explicitly to run them."
 fi
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
-  -typecheck Sources/{Local,Runtime}.swift Tools/Configure.swift
+  -typecheck Sources/{Local,Runtime,TestProfile}.swift Tools/Configure.swift
 swiftc -swift-version 5 -warnings-as-errors -target arm64-apple-macosx26.0 \
-  -typecheck Sources/{Local,Runtime}.swift Tools/Service.swift
+  -typecheck Sources/{Local,Runtime,TestProfile}.swift Tools/Service.swift
 python3 -B -m unittest discover -s Tests -p 'test_*.py'
 python3 -I -B ../FineWine/tests/check-identityv-render.py
 plutil -lint IdentityV.app/Contents/Info.plist

@@ -13,6 +13,8 @@ struct GameSetup: View {
     var body: some View {
         if local.application == nil || ready {
             LauncherView()
+        } else if let test = local.test {
+            Text("The test copy of the game is missing at \(test.root.path).").textSelection(.enabled).padding(24).frame(width: 490)
         } else {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {

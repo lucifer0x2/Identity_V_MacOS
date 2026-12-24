@@ -116,9 +116,9 @@ These commands document the earlier developer layout. They require the pre-migra
 ```sh
 ./Run\ Identity\ V.command --check-loadingbay
 python3 -B Tools/loadingbay.py > .identityv/loadingbay/logs/deploy.log
-swiftc -swift-version 5 -target arm64-apple-macosx26.0 Sources/Local.swift Sources/Runtime.swift Tools/Configure.swift -o .build/configure-loadingbay
+swiftc -swift-version 5 -target arm64-apple-macosx26.0 Sources/{Local,Runtime,TestProfile}.swift Tools/Configure.swift -o .build/configure-loadingbay
 .build/configure-loadingbay
-swiftc -swift-version 5 -target arm64-apple-macosx26.0 Sources/Local.swift Sources/Runtime.swift Tools/Service.swift -o .build/loadingbay-service
+swiftc -swift-version 5 -target arm64-apple-macosx26.0 Sources/{Local,Runtime,TestProfile}.swift Tools/Service.swift -o .build/loadingbay-service
 .build/loadingbay-service
 ./Run\ Identity\ V.command --loadingbay
 ```
@@ -148,6 +148,10 @@ The installer is interactive. Choose a new folder under C: and review any agreem
 4. Choose **Play Identity V**. Allow space for any subsequent updates from the official client. Complete sign-in yourself. **Tools → Run checks** tests execution and D3D11 device creation. **Tools → Show logs** opens the private logs.
 
 Avoid sharing the original prefix, saved credentials, game logs or personal game data. Wine can access Mac files. The launcher verifies local signatures for the app, loader and server before launching Wine.
+
+## Test app
+
+`build-test-app.sh` packages this launcher with another runtime as **Identity V Test.app**, beside the installed app. It has its own identifier, copy of the game, names and caches, and starts Wine inside sandbox rules that keep it out of the installed profile. It refuses the installed profile, does not start while another copy of the game runs, and leaves the `loadingbay` link to the installed app. **Scene effects** (character shadows, reflections, lamp light, light shafts, late camera) appears only with a runtime whose manifest has `graphics.dxmt.sceneEffects` set to `v1`. FineWine sets it nowhere at present: the effects have frozen a Mac and are locked there. Run the script without arguments for its usage.
 
 ## Build and checks
 

@@ -38,9 +38,8 @@ struct LoginLink {
         let runner = Runner(local: local, runtime: runtime, hud: false, sync: true)
         _ = try runner.perform(.check)
         let task = Process()
-        task.executableURL = runtime.loader
         task.currentDirectoryURL = launcher.deletingLastPathComponent()
-        task.arguments = [launcher.path, link.absoluteString]
+        (task.executableURL, task.arguments) = try runtime.command(local, [launcher.path, link.absoluteString])
         task.environment = runtime.environment(local, hud: false, sync: true)
         task.standardInput = FileHandle.nullDevice
         task.standardOutput = FileHandle.nullDevice

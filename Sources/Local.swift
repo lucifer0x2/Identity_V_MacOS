@@ -10,26 +10,33 @@ struct Local {
     let root: URL
     let loadingBay: Bool
     let application: URL?
+    let test: TestProfile?
 
-    init(root: URL, loadingBay: Bool = false, application: URL? = nil) {
+    init(root: URL, loadingBay: Bool = false, application: URL? = nil, test: TestProfile? = nil) {
         self.root = root
         self.loadingBay = loadingBay
         self.application = application
+        self.test = test
     }
 
     static let supportName = "com.netease.idv.finewine"
     static func active(loadingBay: Bool) -> Local {
         let app = Bundle.main.bundleURL
+        if let test = TestProfile.of(.main) {
+            return Local(root: test.root, loadingBay: loadingBay, application: app, test: test)
+        }
         // Diagnostic copies have unique bundle identifiers and isolated prefixes.
         guard Bundle.main.bundleIdentifier == "local.identityv.launcher" else {
             return Local(root: app.deletingLastPathComponent(), loadingBay: loadingBay)
         }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return Local(root: support.appendingPathComponent(supportName), loadingBay: loadingBay, application: app)
+        return Local(root: installedProfile, loadingBay: loadingBay, application: app)
+    }
+    static var installedProfile: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(supportName)
     }
 
     var state: URL { application == nil ? root.appendingPathComponent(".identityv") : root }
-    var profile: URL { loadingBay ? state.appendingPathComponent("loadingbay") : state }
+    var profile: URL { loadingBay && test == nil ? state.appendingPathComponent("loadingbay") : state }
     var prefix: URL { profile.appendingPathComponent("prefix") }
     var installer: URL { root.appendingPathComponent("Identity_V_setup.exe") }
     var standaloneInstaller: URL {

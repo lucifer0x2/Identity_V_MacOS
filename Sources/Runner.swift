@@ -39,6 +39,7 @@ struct Runner {
                 }
             }
         }
+        if action == .client { try local.test?.checkAlone() } // The other app may have started during the checks.
         let program: URL
         switch action {
         case .check: return "x86 and x64 execution and D3D11 device creation passed."
@@ -74,6 +75,7 @@ struct Runner {
     }
 
     func lockClient(_ file: URL) throws -> FileHandle {
+        try local.test?.checkAlone()
         let fd = open(file.deletingLastPathComponent().path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
         guard fd >= 0 else { throw Problem("Could not open the client folder.") }
         let lock = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
@@ -98,9 +100,8 @@ struct Runner {
         try Runtime.checkArm64(runtime.loader)
         try Runtime.checkArm64(runtime.server)
         let p = Process()
-        p.executableURL = runtime.loader
         p.currentDirectoryURL = exe.deletingLastPathComponent()
-        p.arguments = [exe.path] + arguments
+        (p.executableURL, p.arguments) = try runtime.command(local, [exe.path] + arguments)
         var env = runtime.environment(local, hud: !probe && hud, sync: sync)
         // Prepare a fresh prefix without offering optional Mono or Gecko downloads.
         // Restore normal DLL resolution for the official game and maintenance launcher.

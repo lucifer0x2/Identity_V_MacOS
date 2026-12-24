@@ -14,7 +14,7 @@ struct IdentityLauncher: App {
     }
 
     var body: some Scene {
-        Window("Identity V", id: "main") { GameSetup() }
+        Window(Local.current.test == nil ? "Identity V" : TestProfile.name, id: "main") { GameSetup() }
             .windowResizability(.contentSize)
     }
 }
@@ -44,9 +44,9 @@ struct LauncherView: View {
             HStack {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 52, height: 52)
                 VStack(alignment: .leading) {
-                    Text("Identity V").font(.title.bold())
-                    Text(runtime?.installedFork == true
-                         ? "FineWine fork · ARM64 + FEX" : "Apple Silicon · ARM64 Wine + FEX").foregroundStyle(.secondary)
+                    Text(local.test == nil ? "Identity V" : TestProfile.name).font(.title.bold())
+                    Text(local.test?.note ?? (runtime?.installedFork == true
+                         ? "FineWine fork · ARM64 + FEX" : "Apple Silicon · ARM64 Wine + FEX")).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Menu("Tools") {
@@ -77,6 +77,10 @@ struct LauncherView: View {
             }
             if local.loadingBay, let runtime, let control = try? NativeRender(local, runtime: runtime) {
                 NativePanel(control: control).id(runtimeURL)
+                Divider()
+            }
+            if local.loadingBay, let runtime, let scene = SceneControl(local, runtime: runtime) {
+                SceneEffectsPanel(control: scene).id(runtimeURL)
                 Divider()
             }
             HStack(spacing: 16) {

@@ -11,6 +11,7 @@ struct Runtime {
     let nativeGraphics: Bool
     let nativeDetail: Bool
     let shadowSelection: Bool
+    let sceneEffects: Bool
     let runtimeID: String
     static let graphicsID = "finewine-12.0-rc1-idv-9548c1c9b04b-graphics-detail-v2"
     let defaults: [String: String]
@@ -69,6 +70,7 @@ struct Runtime {
         nativeGraphics = nativeSSAO && graphics["dxmt"]?["nativeGraphics"] as? String == "v1"
         nativeDetail = nativeGraphics && graphics["dxmt"]?["nativeDetail"] as? String == "v1"
         shadowSelection = nativeDetail && graphics["dxmt"]?["shadowSelection"] as? String == "v1"
+        sceneEffects = graphics["dxmt"]?["sceneEffects"] as? String == "v1"
         runtimeID = json["id"] as? String ?? ""
         let selected = Self.locate(in: location).standardizedFileURL
         let embedded = selected.path == Local.current.gameRuntime?.path && Local.current.application != nil
@@ -160,6 +162,12 @@ struct Runtime {
             env["MTL_HUD_ENABLED"] = "1"
             env["MTL_HUD_LOG_ENABLED"] = "1"
         }
+        local.test?.isolate(&env)
         return env
+    }
+
+    // How Wine starts a Windows program for this profile.
+    func command(_ local: Local, _ arguments: [String]) throws -> (URL, [String]) {
+        try local.test?.command(loader, arguments) ?? (loader, arguments)
     }
 }

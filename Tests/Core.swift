@@ -185,6 +185,7 @@ struct CoreTests {
         _ = try runner.perform(.play)
         try checkProfiles(local, runner.runtime)
         try checkLauncherProfile(local, runner.runtime)
+        try checkTestProfile(local.root.appendingPathComponent("trial"), runner.runtime)
         let logs = try fm.contentsOfDirectory(atPath: local.logs.path)
         try require(logs.filter { $0.hasSuffix(".dxmt") }.count == 1, "per-launch renderer directory")
         print("Process and exit handling passed with a native test double")

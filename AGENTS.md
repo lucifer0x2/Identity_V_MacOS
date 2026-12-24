@@ -28,7 +28,7 @@ Write project files, handoffs and technical notes in English.
 - Append dated entries to `docs/agents/LOG.md` at assignment, result, blocker and stopping points. Use a level-three heading with the task name and ISO date. Link longer reports.
 - Around 300 log lines, move rejected decisions to `docs/REJECTED-APPROACHES.md` and prune closed entries. Keep external memory limited to pointers and durable facts.
 
-## Current status — 2026-12-22
+## Current status — 2026-12-25
 
 - [Gamepad plan](PLAN.md#next-work--independent-gamepad-movement) checks DirectInput and Raw Input next. The installed app retains Game only. WASD is restored after the player reported no direct movement. Camera stays independent.
 - [Frame interpolation](PLAN.md#deferred-trial--60-to-120-fps-interpolation) is deferred. Training showed about 60 game frames per second on the 120 Hz display. Only the offline MetalFX test has generated intermediate frames.
@@ -37,6 +37,7 @@ Write project files, handoffs and technical notes in English.
 - [Direct setup](README.md#first-launch-on-another-mac) downloads the pinned 444-file distribution or imports a trusted folder into IDV-Check. Play runs the official client for updates and sign-in. Tools → Open Loading Bay is optional on existing installations. AriaDownloader still stalls there.
 - The app uses one private profile under Application Support. Preserve the updated IDV-Check backup in .identityv/loadingbay. The user removed the 16.39 GiB base package from both profiles.
 - [Task 005](tasks/005-finewine-render-handoff.md) moved the renderer to the sibling FineWine fork under scripts/identityv/render. [Package](README.md#build-and-checks) its build/identityv-graphics/Runtime with notices from .identityv/FineWine.app. Keep weights and bundles private. Preserve the installed app and rollback.
+- [Test app](README.md#test-app): `build-test-app.sh` packages another runtime as a second app with its own copy of the game. Its panel for scene effects stays hidden until FineWine unlocks them.
 - Play from /Applications/IdentityV.app. The first v4 request inherits valid v2 settings. New profiles default to SUPER 100% full frame with optional effects off. [Task 002](tasks/002-loadingbay-handoff.md) reached training before this upgrade.
 - Preserve the separate Native, SSAO, Graphics and Detail trials, nightly and offline previews. Use native ARM64 Wine and FEX only. Import upstream changes only on explicit request.
 - [Task 006](tasks/006-emote-stall-handoff.md): the stall on typed chat messages comes from FEX and is fixed in a trial build. The player still has to try an emote in the ordinary chat.

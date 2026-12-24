@@ -33,9 +33,8 @@ final class GamepadSession: ObservableObject {
                 }.value
                 guard !Task.isCancelled else { return }
                 let child = Process()
-                child.executableURL = runtime.loader
                 child.currentDirectoryURL = local.resources
-                child.arguments = [helper.path]
+                (child.executableURL, child.arguments) = try runtime.command(local, [helper.path])
                 child.environment = runtime.environment(local, hud: false, sync: sync)
                 let config = Pipe(), updates = Pipe()
                 child.standardInput = config

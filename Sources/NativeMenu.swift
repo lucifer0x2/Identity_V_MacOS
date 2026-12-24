@@ -15,7 +15,7 @@ final class NativeMenu: NSObject, NSMenuDelegate {
     func install() {
         guard item == nil, control.comparison else { return }
         let entry = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        entry.button?.title = "IDV"
+        entry.button?.title = control.local.test == nil ? "IDV" : "IDV Test"
         entry.button?.toolTip = "Identity V · Native SDR"
         let menu = NSMenu(title: "Identity V")
         menu.delegate = self
